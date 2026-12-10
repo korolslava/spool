@@ -20,7 +20,7 @@ export interface MediaDownloadResult {
 
 export interface MediaDownloadHandle {
   promise: Promise<MediaDownloadResult>;
-  cancel: () => void;
+  cancel: (options?: { sync?: boolean }) => void;
 }
 
 export interface ProviderAuthContext {
@@ -44,5 +44,6 @@ export interface MediaProvider {
     outputDir: string;
     auth: ProviderAuthContext;
     onProgress: (progress: MediaDownloadProgress) => void;
+    onTitle?: (title: string) => void;
   }): MediaDownloadHandle;
 }

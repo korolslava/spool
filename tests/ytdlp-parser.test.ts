@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   parseProgressLine,
   parseFinalFileLine,
+  parseTitleLine,
   isProcessingLine,
   parseMetadataJson,
   translateYtDlpError,
@@ -32,11 +33,15 @@ describe('parseProgressLine', () => {
 });
 
 describe('parseFinalFileLine & isProcessingLine', () => {
-  it('extracts final file path from SPOOL_FILE line', () => {
+  it('extracts final file path from SPOOL_FILE line and title from SPOOL_TITLE line', () => {
     expect(parseFinalFileLine('SPOOL_FILE|C:\\Users\\SLAVA\\Downloads\\Video [123].mp4')).toBe(
       'C:\\Users\\SLAVA\\Downloads\\Video [123].mp4'
     );
     expect(parseFinalFileLine('regular line')).toBeNull();
+    expect(parseTitleLine('SPOOL_TITLE|Крутий TikTok без водяного знаку')).toBe(
+      'Крутий TikTok без водяного знаку'
+    );
+    expect(parseTitleLine('regular line')).toBeNull();
   });
 
   it('detects ffmpeg merge / remux / audio extraction lines', () => {

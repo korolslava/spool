@@ -112,9 +112,51 @@ describe('buildDownloadArgs', () => {
     expect(args).toContain('--no-exec');
     expect(args).toContain('--no-playlist');
     expect(args).toContain('--print');
+    expect(args).toContain('--no-quiet');
+    expect(args).toContain('--no-simulate');
+    expect(args).toContain('--progress');
+    expect(args).toContain('-P');
+    expect(args[args.indexOf('-P') + 1]).toBe('C:\\Users\\SLAVA\\Downloads');
+    expect(args[args.indexOf('-o') + 1]).toBe('%(title).120B [%(id)s].%(ext)s');
     expect(args.some((a) => a.includes('after_move:SPOOL_FILE|'))).toBe(true);
+    expect(args.some((a) => a.includes('before_dl:SPOOL_TITLE|'))).toBe(true);
     expect(args.some((a) => a.includes('download:SPOOL_PROG|'))).toBe(true);
     expect(args.slice(-2)).toEqual(['--', url]);
+  });
+
+  it('does not leak Instagram cookies when a spoofed platform object is passed for a YouTube URL', () => {
+    const url = 'https://www.youtube.com/watch?v=abc123';
+    const spoofedPlatform = detectPlatform('https://www.instagram.com/reel/spoof/');
+    const args = buildDownloadArgs({
+      url,
+      platform: spoofedPlatform,
+      quality: '2k',
+      outputDir: 'C:\\Users\\SLAVA\\Downloads',
+      binPaths,
+      auth: {
+        instagramCookieFile: 'C:\\Users\\SLAVA\\AppData\\Roaming\\Spool\\auth\\instagram.cookies.txt',
+        cookieSourceMode: 'none',
+        customCookieFilePath: '',
+      },
+    });
+    expect(args).not.toContain('--cookies');
+  });
+
+  it('scopes Firefox/custom cookies to known platforms and does not send them to arbitrary unknown domains', () => {
+    const unknownUrl = 'https://random-unknown-site.example/video.mp4';
+    const args = buildDownloadArgs({
+      url: unknownUrl,
+      platform: detectPlatform(unknownUrl),
+      quality: '2k',
+      outputDir: 'C:\\Users\\SLAVA\\Downloads',
+      binPaths,
+      auth: {
+        instagramCookieFile: null,
+        cookieSourceMode: 'firefox',
+        customCookieFilePath: '',
+      },
+    });
+    expect(args).not.toContain('--cookies-from-browser');
   });
 
   it('builds 1080p preset prioritizing H.264/AAC for universal playback', () => {
@@ -180,6 +222,16 @@ describe('resolveOutputDirectory', () => {
     );
     expect(resolveOutputDirectory('C:\\Users\\SLAVA\\Downloads', true, platform)).toMatch(
       /Downloads[\\/]TikTok$/
+    );
+  });
+
+  it('blocks directory traversal folderName values like ".."', () => {
+    const evilPlatform = {
+      ...detectPlatform('https://example.com'),
+      folderName: '..',
+    };
+    expect(resolveOutputDirectory('C:\\Users\\SLAVA\\Downloads', true, evilPlatform)).toMatch(
+      /Downloads[\\/]Web$/
     );
   });
 });

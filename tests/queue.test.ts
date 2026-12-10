@@ -274,6 +274,59 @@ describe('DownloadQueue', () => {
     expect(calls).toBe(2);
     queue.cancelAll();
   });
+
+  it('ignores spoofed platform metadata, sanitizes invalid quality, and updates title during download', () => {
+    let capturedPlatformId = '';
+    let capturedQuality = '';
+    let triggerTitle: ((title: string) => void) | undefined;
+
+    const provider: MediaProvider = {
+      id: 'mock',
+      supports: () => true,
+      inspect: async () => ({} as MediaMetadata),
+      download: ({ platform, quality, onTitle }) => {
+        capturedPlatformId = platform.id;
+        capturedQuality = quality;
+        triggerTitle = onTitle;
+        const deferred = createDeferred<MediaDownloadResult>();
+        return { promise: deferred.promise, cancel: () => deferred.reject(new Error('CANCELLED')) };
+      },
+    };
+
+    const queue = new DownloadQueue({
+      provider,
+      getSettings: () => makeSettings({ defaultQuality: '2k' }),
+      getAuthContext: () => ({
+        instagramCookieFile: null,
+        cookieSourceMode: 'none',
+        customCookieFilePath: '',
+      }),
+      getFileSize: () => null,
+      onChange: () => {},
+    });
+
+    const item = queue.enqueue({
+      url: 'https://youtu.be/realvid',
+      quality: 'invalid-preset' as QualityPresetId,
+      metadata: {
+        platform: {
+          id: 'instagram',
+          label: 'Instagram',
+          folderName: '..',
+          hostname: 'instagram.com',
+          isKnownPlatform: true,
+        },
+      },
+    });
+
+    expect(capturedPlatformId).toBe('youtube');
+    expect(capturedQuality).toBe('2k');
+    triggerTitle?.('Справжня назва автозавантаженого відео');
+    expect(queue.getItems().find((i) => i.id === item.id)?.title).toBe(
+      'Справжня назва автозавантаженого відео'
+    );
+    queue.cancelAll();
+  });
 });
 
 export type _UnusedPlatformCheck = PlatformInfo;

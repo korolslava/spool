@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import type { MediaMetadata, PlatformInfo, QualityPresetId } from '../../shared/types';
 import { detectPlatform } from '../../shared/platform';
 import { fetchThumbnailAsDataUrl } from '../thumbnail';
@@ -18,14 +18,37 @@ import {
   parseFinalFileLine,
   parseMetadataJson,
   parseProgressLine,
+  parseTitleLine,
   translateYtDlpError,
 } from './ytdlp-parser';
 
 const INSPECT_TIMEOUT_MS = 30000;
 
-function killProcessTree(pid: number | undefined): void {
+function isPathInsideDir(candidatePath: string, parentDir: string): boolean {
+  const resolvedParent = path.resolve(parentDir);
+  const resolvedCandidate = path.resolve(candidatePath);
+  const rel =
+    process.platform === 'win32'
+      ? path.relative(resolvedParent.toLowerCase(), resolvedCandidate.toLowerCase())
+      : path.relative(resolvedParent, resolvedCandidate);
+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+function killProcessTree(pid: number | undefined, sync = false): void {
   if (!pid) return;
   if (process.platform === 'win32') {
+    if (sync) {
+      try {
+        execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+          windowsHide: true,
+          stdio: 'ignore',
+          timeout: 3000,
+        });
+      } catch {
+        // Process already exited
+      }
+      return;
+    }
     const killer = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], {
       shell: false,
       windowsHide: true,
@@ -42,15 +65,13 @@ function killProcessTree(pid: number | undefined): void {
 }
 
 function cleanupPartFiles(destinationFiles: Set<string>, outputDir: string): void {
-  const resolvedOut = path.resolve(outputDir);
   for (const dest of destinationFiles) {
     const candidates = [`${dest}.part`, `${dest}.ytdl`, `${dest}.temp`];
     for (const file of candidates) {
-      const resolvedFile = path.resolve(file);
-      if (!resolvedFile.startsWith(resolvedOut)) continue;
+      if (!isPathInsideDir(file, outputDir)) continue;
       try {
-        if (fs.existsSync(resolvedFile)) {
-          fs.rmSync(resolvedFile, { force: true });
+        if (fs.existsSync(file)) {
+          fs.rmSync(file, { force: true });
         }
       } catch {
         // Best-effort cleanup
@@ -147,6 +168,7 @@ export class YtDlpProvider implements MediaProvider {
     outputDir: string;
     auth: ProviderAuthContext;
     onProgress: (progress: MediaDownloadProgress) => void;
+    onTitle?: (title: string) => void;
   }): MediaDownloadHandle {
     const binPaths = this.getBinPaths();
     const args = buildDownloadArgs({
@@ -177,6 +199,12 @@ export class YtDlpProvider implements MediaProvider {
       const finalPath = parseFinalFileLine(line);
       if (finalPath) {
         finalFilePath = finalPath;
+        return;
+      }
+
+      const title = parseTitleLine(line);
+      if (title) {
+        params.onTitle?.(title);
         return;
       }
 
@@ -281,9 +309,12 @@ export class YtDlpProvider implements MediaProvider {
 
     return {
       promise,
-      cancel: () => {
+      cancel: (options?: { sync?: boolean }) => {
         cancelled = true;
-        killProcessTree(child.pid);
+        killProcessTree(child.pid, Boolean(options?.sync));
+        if (options?.sync) {
+          cleanupPartFiles(seenDestinations, params.outputDir);
+        }
       },
     };
   }

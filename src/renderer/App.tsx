@@ -144,11 +144,19 @@ export function App() {
         inspectSeqRef.current++;
         setInspecting(false);
         setPreviewMeta(null);
-        await window.spool.media.download({
-          url: safeUrl,
-          quality: settings.defaultQuality,
-        });
-        setUrlInput('');
+        try {
+          await window.spool.media.download({
+            url: safeUrl,
+            quality: settings.defaultQuality,
+          });
+          setUrlInput('');
+        } catch (err) {
+          setInspectError({
+            message: err instanceof Error ? err.message : 'Не вдалося додати відео у чергу.',
+            detail: null,
+            action: null,
+          });
+        }
         return;
       }
 
@@ -211,14 +219,44 @@ export function App() {
 
   const handleDownloadPreview = async () => {
     if (!previewMeta) return;
-    await window.spool.media.download({
-      url: previewMeta.url,
-      quality: selectedQuality,
-      metadata: previewMeta,
-    });
-    setPreviewMeta(null);
-    setUrlInput('');
-    inputRef.current?.focus();
+    try {
+      await window.spool.media.download({
+        url: previewMeta.url,
+        quality: selectedQuality,
+        metadata: previewMeta,
+      });
+      setPreviewMeta(null);
+      setUrlInput('');
+      inputRef.current?.focus();
+    } catch (err) {
+      setInspectError({
+        message: err instanceof Error ? err.message : 'Не вдалося запустити завантаження.',
+        detail: null,
+        action: null,
+      });
+    }
+  };
+
+  const handleOpenFile = async (filePath: string) => {
+    const ok = await window.spool.shell.openFile(filePath);
+    if (!ok) {
+      setInspectError({
+        message: 'Файл не знайдено на диску — можливо, його перемістили або видалили.',
+        detail: filePath,
+        action: null,
+      });
+    }
+  };
+
+  const handleShowInFolder = async (filePath: string) => {
+    const ok = await window.spool.shell.showInFolder(filePath);
+    if (!ok) {
+      setInspectError({
+        message: 'Файл не знайдено на диску — можливо, його перемістили або видалили.',
+        detail: filePath,
+        action: null,
+      });
+    }
   };
 
   const handleUpdateSettings = async (patch: Partial<AppSettings>) => {
@@ -334,8 +372,8 @@ export function App() {
           onRetry={(id) => void window.spool.media.retry(id)}
           onRemove={(id) => void window.spool.media.remove(id)}
           onClearCompleted={() => void window.spool.media.clearCompleted()}
-          onOpenFile={(filePath) => void window.spool.shell.openFile(filePath)}
-          onShowInFolder={(filePath) => void window.spool.shell.showInFolder(filePath)}
+          onOpenFile={(filePath) => void handleOpenFile(filePath)}
+          onShowInFolder={(filePath) => void handleShowInFolder(filePath)}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       </main>

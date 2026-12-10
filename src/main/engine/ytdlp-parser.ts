@@ -1,6 +1,6 @@
 import type { MediaMetadata, PlatformId } from '../../shared/types';
 import { detectPlatform } from '../../shared/platform';
-import { FINAL_FILE_PREFIX, PROGRESS_PREFIX } from './ytdlp-args';
+import { FINAL_FILE_PREFIX, PROGRESS_PREFIX, TITLE_PREFIX } from './ytdlp-args';
 
 export interface ParsedProgress {
   percent: number;
@@ -27,7 +27,12 @@ function parseOptionalInt(raw: string | undefined): number | null {
 function cleanTextField(raw: string | undefined): string {
   if (!raw) return '';
   const trimmed = raw.trim();
-  if (!trimmed || trimmed === 'NA' || trimmed === 'Unknown' || trimmed === 'None') {
+  if (
+    !trimmed ||
+    trimmed === 'NA' ||
+    trimmed === 'None' ||
+    trimmed.toLowerCase().startsWith('unknown')
+  ) {
     return '';
   }
   return trimmed;
@@ -63,6 +68,14 @@ export function parseFinalFileLine(line: string): string | null {
   if (!trimmed.startsWith(FINAL_FILE_PREFIX)) return null;
   const filePath = trimmed.slice(FINAL_FILE_PREFIX.length).trim();
   return filePath || null;
+}
+
+export function parseTitleLine(line: string): string | null {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith(TITLE_PREFIX)) return null;
+  const title = trimmed.slice(TITLE_PREFIX.length).trim();
+  if (!title || title === 'NA' || title === 'None') return null;
+  return title;
 }
 
 export function isProcessingLine(line: string): boolean {

@@ -45,7 +45,15 @@ export function parseSha256Sums(content: string, filename: string): string | nul
     }
   }
 
-  // Fallback for single-hash checksum files (e.g. deno .sha256sum)
+  // Support PowerShell Get-FileHash output format (used by Deno Windows .sha256sum)
+  for (const line of lines) {
+    const psMatch = line.match(/^Hash\s*:\s*([a-fA-F0-9]{64})$/i);
+    if (psMatch) {
+      return psMatch[1].toLowerCase();
+    }
+  }
+
+  // Fallback for single-hash checksum files
   if (lines.length === 1 && /^[a-fA-F0-9]{64}$/.test(lines[0])) {
     return lines[0].toLowerCase();
   }
@@ -258,13 +266,17 @@ export class EngineBinaryManager {
     };
   }
 
-  async ensureInstalled(onProgress: (ev: EngineProgressEvent) => void): Promise<EngineStatus> {
+  async ensureInstalled(
+    onProgress: (ev: EngineProgressEvent) => void,
+    onStatusChange?: (status: EngineStatus) => void
+  ): Promise<EngineStatus> {
     if (this.installing) {
       return this.getStatus();
     }
 
     this.installing = true;
     this.lastError = null;
+    onStatusChange?.(await this.getStatus());
     fs.mkdirSync(this.binDir, { recursive: true });
 
     try {
@@ -290,12 +302,15 @@ export class EngineBinaryManager {
       this.installing = false;
     }
 
-    return this.getStatus();
+    const finalStatus = await this.getStatus();
+    onStatusChange?.(finalStatus);
+    return finalStatus;
   }
 
   async updateYtDlp(
     hasActiveDownloads: () => boolean,
-    onProgress: (ev: EngineProgressEvent) => void
+    onProgress: (ev: EngineProgressEvent) => void,
+    onStatusChange?: (status: EngineStatus) => void
   ): Promise<EngineUpdateResult> {
     if (hasActiveDownloads()) {
       throw new Error('Дочекайтесь завершення активних завантажень перед оновленням рушія.');
@@ -306,6 +321,7 @@ export class EngineBinaryManager {
 
     this.updating = true;
     this.lastError = null;
+    onStatusChange?.(await this.getStatus());
 
     try {
       const previousVersion = await this.readYtDlpVersion();
@@ -334,6 +350,7 @@ export class EngineBinaryManager {
       };
     } finally {
       this.updating = false;
+      onStatusChange?.(await this.getStatus());
     }
   }
 
@@ -362,14 +379,16 @@ export class EngineBinaryManager {
     });
 
     const sumsAsset = release.assets.find((a) => a.name === 'SHA2-256SUMS');
-    if (sumsAsset) {
-      onProgress({ stage: 'verifying', message: 'Перевірка SHA-256 yt-dlp…', percent: null });
-      const sumsText = await fetchText(sumsAsset.browser_download_url);
-      const expected = parseSha256Sums(sumsText, 'yt-dlp.exe');
-      if (!expected || !(await verifyFileSha256(tempExe, expected))) {
-        fs.rmSync(tempExe, { force: true });
-        throw new Error('Контрольна сума SHA-256 для yt-dlp.exe не збіглася.');
-      }
+    if (!sumsAsset) {
+      fs.rmSync(tempExe, { force: true });
+      throw new Error('У релізі yt-dlp відсутній файл SHA2-256SUMS для перевірки цілісності.');
+    }
+    onProgress({ stage: 'verifying', message: 'Перевірка SHA-256 yt-dlp…', percent: null });
+    const sumsText = await fetchText(sumsAsset.browser_download_url);
+    const expected = parseSha256Sums(sumsText, 'yt-dlp.exe');
+    if (!expected || !(await verifyFileSha256(tempExe, expected))) {
+      fs.rmSync(tempExe, { force: true });
+      throw new Error('Контрольна сума SHA-256 для yt-dlp.exe не збіглася.');
     }
 
     replaceFileSync(tempExe, path.join(this.binDir, 'yt-dlp.exe'));
@@ -433,13 +452,14 @@ export class EngineBinaryManager {
       const shaAsset = release.assets.find(
         (a) => a.name === `${zipAsset.name}.sha256sum` || a.name === 'SHASUMS256.txt'
       );
-      if (shaAsset) {
-        onProgress({ stage: 'verifying', message: 'Перевірка SHA-256 Deno…', percent: null });
-        const shaText = await fetchText(shaAsset.browser_download_url);
-        const expected = parseSha256Sums(shaText, zipAsset.name);
-        if (expected && !(await verifyFileSha256(tempZip, expected))) {
-          throw new Error('Контрольна сума SHA-256 для Deno не збіглася.');
-        }
+      if (!shaAsset) {
+        throw new Error('У релізі Deno відсутній файл SHA-256 для перевірки цілісності.');
+      }
+      onProgress({ stage: 'verifying', message: 'Перевірка SHA-256 Deno…', percent: null });
+      const shaText = await fetchText(shaAsset.browser_download_url);
+      const expected = parseSha256Sums(shaText, zipAsset.name);
+      if (!expected || !(await verifyFileSha256(tempZip, expected))) {
+        throw new Error('Контрольна сума SHA-256 для Deno не збіглася.');
       }
 
       onProgress({ stage: 'deno', message: 'Розпакування Deno…', percent: null });

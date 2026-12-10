@@ -27,9 +27,18 @@ describe('parseSha256Sums', () => {
     expect(parseSha256Sums(sums, 'missing.exe')).toBeNull();
   });
 
-  it('supports single bare 64-hex checksum files (like deno .sha256sum)', () => {
+  it('supports single bare 64-hex checksum files and PowerShell Get-FileHash format (deno .sha256sum)', () => {
     const hash = 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
     expect(parseSha256Sums(`  ${hash}  \n`, 'deno-x86_64-pc-windows-msvc.zip')).toBe(hash);
+
+    const psHashOutput = [
+      '',
+      'Algorithm : SHA256',
+      `Hash      : ${hash.toUpperCase()}`,
+      'Path      : D:\\a\\deno\\deno\\target\\release\\deno-x86_64-pc-windows-msvc.zip',
+      '',
+    ].join('\r\n');
+    expect(parseSha256Sums(psHashOutput, 'deno-x86_64-pc-windows-msvc.zip')).toBe(hash);
   });
 });
 

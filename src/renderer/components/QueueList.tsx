@@ -162,8 +162,16 @@ export function QueueList({
                 )}
 
                 {item.status === 'failed' && (
-                  <div className="queue-subline err">
-                    <span>{item.errorMessage || 'Помилка завантаження'}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <div className="queue-subline err">
+                      <span>{item.errorMessage || 'Помилка завантаження'}</span>
+                    </div>
+                    {item.errorDetail && (
+                      <details className="inspect-error-detail">
+                        <summary>Технічні деталі</summary>
+                        <pre>{item.errorDetail}</pre>
+                      </details>
+                    )}
                   </div>
                 )}
               </div>

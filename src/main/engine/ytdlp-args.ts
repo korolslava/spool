@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { PlatformInfo, QualityPresetId } from '../../shared/types';
-import { extractSafeUrl } from '../../shared/platform';
+import { detectPlatform, extractSafeUrl } from '../../shared/platform';
 import type { ProviderAuthContext } from './provider';
 
 export interface EngineBinPaths {
@@ -11,6 +11,7 @@ export interface EngineBinPaths {
 
 export const PROGRESS_PREFIX = 'SPOOL_PROG|';
 export const FINAL_FILE_PREFIX = 'SPOOL_FILE|';
+export const TITLE_PREFIX = 'SPOOL_TITLE|';
 
 const PROGRESS_TEMPLATE =
   `download:${PROGRESS_PREFIX}%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s`;
@@ -25,12 +26,20 @@ function assertSafeHttpUrl(url: string): string {
 
 function appendAuthArgs(
   args: string[],
-  platform: PlatformInfo,
+  safeUrl: string,
   auth: ProviderAuthContext
 ): void {
+  // Always derive platform directly from the validated URL so spoofed metadata can never leak cookies
+  const realPlatform = detectPlatform(safeUrl);
+
   // Strictly scope built-in Instagram session cookies to Instagram only
-  if (platform.id === 'instagram' && auth.instagramCookieFile) {
+  if (realPlatform.id === 'instagram' && auth.instagramCookieFile) {
     args.push('--cookies', auth.instagramCookieFile);
+    return;
+  }
+
+  // Scope Firefox / custom cookies.txt strictly to known supported platforms (never arbitrary web URLs)
+  if (!realPlatform.isKnownPlatform) {
     return;
   }
 
@@ -56,7 +65,10 @@ export function resolveOutputDirectory(
   if (!groupByPlatform) {
     return baseDir;
   }
-  const safeFolder = platform.folderName.replace(/[<>:"/\\|?*]/g, '').trim() || 'Web';
+  const safeFolder = platform.folderName.replace(/[<>:"/\\|?*]/g, '').trim();
+  if (!safeFolder || safeFolder === '.' || safeFolder === '..' || safeFolder.includes('..')) {
+    return path.join(baseDir, 'Web');
+  }
   return path.join(baseDir, safeFolder);
 }
 
@@ -69,7 +81,7 @@ export function buildInspectArgs(params: {
   const safeUrl = assertSafeHttpUrl(params.url);
   const args: string[] = ['--dump-single-json', '--skip-download'];
   appendCommonRuntimeArgs(args, params.binPaths);
-  appendAuthArgs(args, params.platform, params.auth);
+  appendAuthArgs(args, safeUrl, params.auth);
   args.push('--', safeUrl);
   return args;
 }
@@ -83,7 +95,6 @@ export function buildDownloadArgs(params: {
   auth: ProviderAuthContext;
 }): string[] {
   const safeUrl = assertSafeHttpUrl(params.url);
-  const outputTemplate = path.join(params.outputDir, '%(title).120B [%(id)s].%(ext)s');
 
   const args: string[] = [];
   appendCommonRuntimeArgs(args, params.binPaths);
@@ -94,12 +105,19 @@ export function buildDownloadArgs(params: {
     '--concurrent-fragments',
     '4',
     '--newline',
+    '--no-quiet',
+    '--no-simulate',
+    '--progress',
     '--progress-template',
     PROGRESS_TEMPLATE,
     '--print',
+    `before_dl:${TITLE_PREFIX}%(title)s`,
+    '--print',
     `after_move:${FINAL_FILE_PREFIX}%(filepath)s`,
+    '-P',
+    params.outputDir,
     '-o',
-    outputTemplate
+    '%(title).120B [%(id)s].%(ext)s'
   );
 
   switch (params.quality) {
@@ -157,7 +175,7 @@ export function buildDownloadArgs(params: {
       break;
   }
 
-  appendAuthArgs(args, params.platform, params.auth);
+  appendAuthArgs(args, safeUrl, params.auth);
   args.push('--', safeUrl);
   return args;
 }

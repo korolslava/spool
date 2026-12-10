@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import type {
   AppSettings,
   DownloadItem,
+  QualityPresetId,
   StartDownloadInput,
 } from '../../shared/types';
 import { detectPlatform, extractSafeUrl } from '../../shared/platform';
@@ -12,6 +14,8 @@ import type {
   ProviderAuthContext,
 } from './provider';
 import { resolveOutputDirectory } from './ytdlp-args';
+
+const VALID_QUALITIES = new Set<QualityPresetId>(['2k', '1080p', '720p', 'mp3']);
 
 export interface DownloadQueueOptions {
   provider: MediaProvider;
@@ -80,7 +84,10 @@ export class DownloadQueue {
     }
 
     const settings = this.getSettings();
-    const quality = input.quality ?? settings.defaultQuality;
+    const quality: QualityPresetId =
+      input.quality && VALID_QUALITIES.has(input.quality)
+        ? input.quality
+        : settings.defaultQuality;
 
     // Deduplicate active download of same URL + quality
     const existing = this.items.find(
@@ -95,11 +102,13 @@ export class DownloadQueue {
       return { ...existing };
     }
 
-    const platform = input.metadata?.platform ?? detectPlatform(safeUrl);
+    // Always derive platform authoritatively from validated URL (never trust IPC metadata.platform)
+    const platform = detectPlatform(safeUrl);
+    const defaultPlaceholderTitle = `Відео з ${platform.label}`;
     const item: DownloadItem = {
       id: crypto.randomUUID(),
       url: safeUrl,
-      title: input.metadata?.title?.trim() || `Відео з ${platform.label}`,
+      title: input.metadata?.title?.trim() || defaultPlaceholderTitle,
       uploader: input.metadata?.uploader?.trim() || platform.label,
       platform,
       quality,
@@ -190,7 +199,7 @@ export class DownloadQueue {
     this.emit();
   }
 
-  cancelAll(): void {
+  cancelAll(options?: { sync?: boolean }): void {
     for (const item of this.items) {
       if (
         item.status === 'queued' ||
@@ -205,7 +214,7 @@ export class DownloadQueue {
     }
     for (const [id, handle] of this.activeHandles.entries()) {
       this.activeHandles.delete(id);
-      handle.cancel();
+      handle.cancel(options);
     }
     this.emit();
   }
@@ -244,23 +253,41 @@ export class DownloadQueue {
     item.errorDetail = null;
     item.errorAction = null;
 
-    const handle = this.provider.download({
-      url: item.url,
-      platform: item.platform,
-      quality: item.quality,
-      outputDir,
-      auth: this.getAuthContext(),
-      onProgress: (prog) => {
-        if (this.cancelledIds.has(item.id)) return;
-        item.status = prog.phase === 'processing' ? 'processing' : 'downloading';
-        item.progress = prog.percent;
-        item.speedText = prog.speedText;
-        item.etaText = prog.etaText;
-        if (prog.downloadedBytes !== null) item.downloadedBytes = prog.downloadedBytes;
-        if (prog.totalBytes !== null) item.totalBytes = prog.totalBytes;
-        this.emit();
-      },
-    });
+    let handle: MediaDownloadHandle;
+    try {
+      handle = this.provider.download({
+        url: item.url,
+        platform: item.platform,
+        quality: item.quality,
+        outputDir,
+        auth: this.getAuthContext(),
+        onTitle: (title) => {
+          if (this.cancelledIds.has(item.id)) return;
+          if (title.trim()) {
+            item.title = title.trim();
+            this.emit();
+          }
+        },
+        onProgress: (prog) => {
+          if (this.cancelledIds.has(item.id)) return;
+          item.status = prog.phase === 'processing' ? 'processing' : 'downloading';
+          item.progress = prog.percent;
+          item.speedText = prog.speedText;
+          item.etaText = prog.etaText;
+          if (prog.downloadedBytes !== null) item.downloadedBytes = prog.downloadedBytes;
+          if (prog.totalBytes !== null) item.totalBytes = prog.totalBytes;
+          this.emit();
+        },
+      });
+    } catch (syncErr) {
+      const parsed = normalizeError(syncErr);
+      item.status = 'failed';
+      item.errorMessage = parsed.message;
+      item.errorDetail = parsed.detail;
+      item.errorAction = parsed.action;
+      this.emit();
+      return;
+    }
 
     this.activeHandles.set(item.id, handle);
 
@@ -276,6 +303,10 @@ export class DownloadQueue {
         item.speedText = '';
         item.etaText = '';
         item.outputPath = result.outputPath;
+        if (item.title === `Відео з ${item.platform.label}` && result.outputPath) {
+          const base = path.parse(result.outputPath).name.replace(/\s+\[[^\]]+\]$/, '').trim();
+          if (base) item.title = base;
+        }
         item.fileSizeBytes = this.getFileSize(result.outputPath);
         item.completedAt = Date.now();
         this.pump();

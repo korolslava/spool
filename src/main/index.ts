@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   app,
   BrowserWindow,
@@ -104,7 +105,8 @@ function ensureTray(onQuit: () => void): void {
   tray.on('double-click', () => restoreMainWindow());
 }
 
-app.whenReady().then(() => {
+if (gotSingleInstanceLock) {
+  app.whenReady().then(() => {
   const userDataDir = app.getPath('userData');
   const defaultDownloadsDir = app.getPath('downloads');
 
@@ -166,7 +168,7 @@ app.whenReady().then(() => {
 
   const forceQuit = () => {
     isQuitting = true;
-    queue.cancelAll();
+    queue.cancelAll({ sync: true });
     store.saveHistory(queue.getItems());
     destroyTray();
     app.quit();
@@ -212,12 +214,15 @@ app.whenReady().then(() => {
     mainWindow?.show();
   });
 
-  // Prevent arbitrary in-window navigation / popups
+  // Prevent arbitrary in-window navigation / popups (strict allowlist of our own renderer entry)
+  const rendererFileUrl = pathToFileURL(
+    path.join(__dirname, '..', 'renderer', 'index.html')
+  ).toString();
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
     const devUrl = process.env.SPOOL_DEV_URL;
     if (devUrl && targetUrl.startsWith(devUrl)) return;
-    if (targetUrl.startsWith('file://')) return;
+    if (targetUrl === rendererFileUrl) return;
     event.preventDefault();
   });
 
@@ -294,7 +299,7 @@ app.whenReady().then(() => {
 
   app.on('before-quit', () => {
     isQuitting = true;
-    queue.cancelAll();
+    queue.cancelAll({ sync: true });
     store.saveHistory(queue.getItems());
     destroyTray();
   });
@@ -317,8 +322,11 @@ app.whenReady().then(() => {
     const status = await binaries.getStatus();
     broadcastEngineStatus(status);
     if (!status.ready) {
-      const installed = await binaries.ensureInstalled((ev) => broadcastEngineProgress(ev));
-      broadcastEngineStatus(installed);
+      await binaries.ensureInstalled(
+        (ev) => broadcastEngineProgress(ev),
+        (nextStatus) => broadcastEngineStatus(nextStatus)
+      );
     }
   });
-});
+  });
+}

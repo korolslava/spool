@@ -73,6 +73,19 @@ export class InstagramAuthManager {
       });
       this.loginWindow = win;
 
+      // Restrict popups and non-HTTPS navigations in embedded auth window
+      win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      win.webContents.on('will-navigate', (event, targetUrl) => {
+        try {
+          const parsed = new URL(targetUrl);
+          if (parsed.protocol !== 'https:') {
+            event.preventDefault();
+          }
+        } catch {
+          event.preventDefault();
+        }
+      });
+
       const finish = (status: InstagramAuthStatus) => {
         if (settled) return;
         settled = true;

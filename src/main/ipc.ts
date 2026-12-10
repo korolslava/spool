@@ -58,30 +58,30 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.ENGINE_ENSURE, async () => {
-    const status = await deps.binaries.ensureInstalled((ev) => {
-      deps.broadcastEngineProgress(ev);
-    });
-    deps.broadcastEngineStatus(status);
-    return status;
+    return deps.binaries.ensureInstalled(
+      (ev) => deps.broadcastEngineProgress(ev),
+      (status) => deps.broadcastEngineStatus(status)
+    );
   });
 
   ipcMain.handle(IPC_CHANNELS.ENGINE_UPDATE, async () => {
-    const result = await deps.binaries.updateYtDlp(
+    return deps.binaries.updateYtDlp(
       () => deps.queue.hasActiveDownloads(),
-      (ev) => deps.broadcastEngineProgress(ev)
+      (ev) => deps.broadcastEngineProgress(ev),
+      (status) => deps.broadcastEngineStatus(status)
     );
-    const status = await deps.binaries.getStatus();
-    deps.broadcastEngineStatus(status);
-    return result;
   });
 
-  // Settings
+  // Settings (strip filesystem paths so only native dialog pickers can change them)
   ipcMain.handle(IPC_CHANNELS.SETTINGS_GET, () => {
     return deps.store.getSettings();
   });
 
   ipcMain.handle(IPC_CHANNELS.SETTINGS_UPDATE, (_ev, patch: Partial<AppSettings>) => {
-    const updated = deps.store.updateSettings(patch ?? {});
+    const sanitizedPatch: Partial<AppSettings> = { ...(patch ?? {}) };
+    delete sanitizedPatch.downloadDir;
+    delete sanitizedPatch.customCookieFilePath;
+    const updated = deps.store.updateSettings(sanitizedPatch);
     deps.queue.pump();
     return updated;
   });
@@ -191,16 +191,19 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     return deps.queue.getItems();
   });
 
-  // Safe file & folder shell actions
+  // Safe file & folder shell actions: strictly limited to exact known downloaded files in history/queue
+  const normalizeForCompare = (p: string): string => {
+    const resolved = path.resolve(p);
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+
   const isKnownDownloadedPath = (filePath: string): boolean => {
     if (!filePath || typeof filePath !== 'string') return false;
-    const resolved = path.resolve(filePath);
+    const target = normalizeForCompare(filePath);
     const items = deps.queue.getItems();
-    if (items.some((item) => item.outputPath && path.resolve(item.outputPath) === resolved)) {
-      return true;
-    }
-    const baseDir = path.resolve(deps.store.getSettings().downloadDir);
-    return resolved.startsWith(baseDir);
+    return items.some(
+      (item) => item.outputPath && normalizeForCompare(item.outputPath) === target
+    );
   };
 
   ipcMain.handle(IPC_CHANNELS.SHELL_OPEN_FILE, async (_ev, filePath: string) => {
