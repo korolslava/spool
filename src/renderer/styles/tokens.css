@@ -1,0 +1,49 @@
+:root {
+  color-scheme: dark;
+
+  /* Architectural dark slate-graphite palette */
+  --bg-canvas: #111419;
+  --bg-surface: #181c23;
+  --bg-elevated: #1e232c;
+  --bg-interactive: #242b37;
+  --bg-interactive-hover: #2d3645;
+
+  /* Crisp structural hairlines */
+  --border-subtle: #252d3b;
+  --border-strong: #343f52;
+
+  /* Studio cobalt primary accent */
+  --accent: #4c8dff;
+  --accent-hover: #67a0ff;
+  --accent-active: #3a7af0;
+  --accent-soft: rgba(76, 141, 255, 0.14);
+  --accent-border: rgba(76, 141, 255, 0.36);
+
+  /* Text hierarchy */
+  --text-primary: #f2f5f9;
+  --text-secondary: #98a3b3;
+  --text-muted: #677386;
+
+  /* Semantic states */
+  --status-ok: #22c55e;
+  --status-ok-soft: rgba(34, 197, 94, 0.13);
+  --status-warn: #f59e0b;
+  --status-warn-soft: rgba(245, 158, 11, 0.14);
+  --status-err: #ef4444;
+  --status-err-soft: rgba(239, 68, 68, 0.13);
+
+  /* Typography */
+  --font-sans: 'Manrope Variable', 'Manrope', 'Segoe UI', system-ui, sans-serif;
+
+  /* Radii (clear hierarchy, not one identical radius everywhere) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Scrollbar tokens */
+  --scrollbar-thumb: #364154;
+  --scrollbar-track: transparent;
+
+  accent-color: var(--accent);
+}

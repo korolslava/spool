@@ -1,0 +1,377 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FolderOpen } from 'lucide-react';
+import type {
+  AppSettings,
+  DownloadItem,
+  EngineProgressEvent,
+  EngineStatus,
+  InstagramAuthStatus,
+  MediaMetadata,
+  QualityPresetId,
+} from '@shared/types';
+import { extractSafeUrl } from '@shared/platform';
+import { TitleBar } from './components/TitleBar';
+import { EngineSetupBanner } from './components/EngineSetupBanner';
+import { CaptureDock } from './components/CaptureDock';
+import { PreviewCard, type InspectErrorState } from './components/PreviewCard';
+import { QueueList } from './components/QueueList';
+import { SettingsDrawer } from './components/SettingsDrawer';
+
+const FALLBACK_SETTINGS: AppSettings = {
+  downloadDir: '',
+  groupByPlatform: false,
+  defaultQuality: '2k',
+  autoDownload: false,
+  clipboardWatchOnFocus: false,
+  maxConcurrentDownloads: 2,
+  cookieSourceMode: 'none',
+  customCookieFilePath: '',
+};
+
+export function App() {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inspectSeqRef = useRef(0);
+
+  const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
+  const [engineStatus, setEngineStatus] = useState<EngineStatus | null>(null);
+  const [engineProgress, setEngineProgress] = useState<EngineProgressEvent | null>(null);
+  const [igAuth, setIgAuth] = useState<InstagramAuthStatus>({
+    connected: false,
+    updatedAt: null,
+    cookieFilePath: null,
+  });
+  const [maximized, setMaximized] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const [urlInput, setUrlInput] = useState('');
+  const [inspecting, setInspecting] = useState(false);
+  const [previewMeta, setPreviewMeta] = useState<MediaMetadata | null>(null);
+  const [inspectError, setInspectError] = useState<InspectErrorState | null>(null);
+  const [selectedQuality, setSelectedQuality] = useState<QualityPresetId>('2k');
+  const [queueItems, setQueueItems] = useState<DownloadItem[]>([]);
+
+  // Hydrate initial state and subscribe to main-process broadcasts
+  useEffect(() => {
+    let active = true;
+
+    async function hydrate() {
+      const [loadedSettings, status, authStatus, items, isMax] = await Promise.all([
+        window.spool.settings.get(),
+        window.spool.engine.getStatus(),
+        window.spool.auth.getInstagramStatus(),
+        window.spool.media.list(),
+        window.spool.window.isMaximized(),
+      ]);
+      if (!active) return;
+      setSettings(loadedSettings);
+      setSelectedQuality(loadedSettings.defaultQuality);
+      setEngineStatus(status);
+      setIgAuth(authStatus);
+      setQueueItems(items);
+      setMaximized(isMax);
+    }
+
+    void hydrate();
+
+    const unsubQueue = window.spool.media.onQueueUpdate((items) => setQueueItems(items));
+    const unsubEngine = window.spool.engine.onStatusChange((status) => setEngineStatus(status));
+    const unsubProgress = window.spool.engine.onProgress((ev) => setEngineProgress(ev));
+    const unsubWin = window.spool.window.onStateChange(({ maximized: max }) => setMaximized(max));
+
+    return () => {
+      active = false;
+      unsubQueue();
+      unsubEngine();
+      unsubProgress();
+      unsubWin();
+    };
+  }, []);
+
+  const inspectUrl = useCallback(
+    async (safeUrl: string) => {
+      const seq = ++inspectSeqRef.current;
+      setInspecting(true);
+      setInspectError(null);
+      setPreviewMeta(null);
+
+      try {
+        const result = await window.spool.media.inspect(safeUrl);
+        if (seq !== inspectSeqRef.current) return;
+        if (result.ok) {
+          setPreviewMeta(result.metadata);
+          setSelectedQuality(settings.defaultQuality);
+        } else {
+          setInspectError({
+            message: result.message,
+            detail: result.detail,
+            action: result.action,
+          });
+        }
+      } catch (err) {
+        if (seq !== inspectSeqRef.current) return;
+        setInspectError({
+          message: 'Не вдалося перевірити посилання.',
+          detail: err instanceof Error ? err.message : String(err),
+          action: null,
+        });
+      } finally {
+        if (seq === inspectSeqRef.current) {
+          setInspecting(false);
+        }
+      }
+    },
+    [settings.defaultQuality]
+  );
+
+  const handleSubmitUrl = useCallback(
+    async (rawText: string, explicitUserAction: boolean) => {
+      if (!engineStatus?.ready) return;
+      const safeUrl = extractSafeUrl(rawText);
+      if (!safeUrl) {
+        setInspectError({
+          message: 'Вставте коректне посилання з http:// або https://.',
+          detail: null,
+          action: null,
+        });
+        return;
+      }
+
+      setUrlInput(safeUrl);
+      setInspectError(null);
+
+      // Auto-download only fires on explicit user paste/submit, never silent Alt-Tab focus
+      if (explicitUserAction && settings.autoDownload) {
+        inspectSeqRef.current++;
+        setInspecting(false);
+        setPreviewMeta(null);
+        await window.spool.media.download({
+          url: safeUrl,
+          quality: settings.defaultQuality,
+        });
+        setUrlInput('');
+        return;
+      }
+
+      await inspectUrl(safeUrl);
+    },
+    [engineStatus?.ready, inspectUrl, settings.autoDownload, settings.defaultQuality]
+  );
+
+  // Listen to safe focus clipboard detection (known platforms only, always preview-only)
+  useEffect(() => {
+    return window.spool.clipboard.onFocusUrlDetected((detectedUrl) => {
+      if (!engineStatus?.ready) return;
+      void handleSubmitUrl(detectedUrl, false);
+    });
+  }, [engineStatus?.ready, handleSubmitUrl]);
+
+  // Global Ctrl+V anywhere in window (outside settings drawer / text inputs)
+  useEffect(() => {
+    const onWindowPaste = (event: ClipboardEvent) => {
+      if (settingsOpen || !engineStatus?.ready) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+      const pasted = event.clipboardData?.getData('text') ?? '';
+      const safe = extractSafeUrl(pasted);
+      if (safe) {
+        event.preventDefault();
+        void handleSubmitUrl(safe, true);
+      }
+    };
+
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [engineStatus?.ready, handleSubmitUrl, settingsOpen]);
+
+  const handlePasteButton = async () => {
+    const text = await window.spool.clipboard.readText();
+    const safe = extractSafeUrl(text);
+    if (!safe) {
+      setInspectError({
+        message: 'У буфері обміну немає посилання на відео.',
+        detail: null,
+        action: null,
+      });
+      inputRef.current?.focus();
+      return;
+    }
+    await handleSubmitUrl(safe, true);
+  };
+
+  const handleClearDock = () => {
+    inspectSeqRef.current++;
+    setUrlInput('');
+    setInspecting(false);
+    setPreviewMeta(null);
+    setInspectError(null);
+    inputRef.current?.focus();
+  };
+
+  const handleDownloadPreview = async () => {
+    if (!previewMeta) return;
+    await window.spool.media.download({
+      url: previewMeta.url,
+      quality: selectedQuality,
+      metadata: previewMeta,
+    });
+    setPreviewMeta(null);
+    setUrlInput('');
+    inputRef.current?.focus();
+  };
+
+  const handleUpdateSettings = async (patch: Partial<AppSettings>) => {
+    const updated = await window.spool.settings.update(patch);
+    setSettings(updated);
+    if (patch.defaultQuality) {
+      setSelectedQuality(patch.defaultQuality);
+    }
+  };
+
+  const handlePickDownloadDir = async () => {
+    const picked = await window.spool.settings.pickDownloadDir();
+    if (picked) {
+      setSettings((prev) => ({ ...prev, downloadDir: picked }));
+    }
+  };
+
+  const handlePickCookieFile = async () => {
+    const picked = await window.spool.settings.pickCookieFile();
+    if (picked) {
+      setSettings((prev) => ({
+        ...prev,
+        cookieSourceMode: 'file',
+        customCookieFilePath: picked,
+      }));
+    }
+  };
+
+  const handleConnectInstagram = async () => {
+    const status = await window.spool.auth.connectInstagram();
+    setIgAuth(status);
+  };
+
+  const handleDisconnectInstagram = async () => {
+    const status = await window.spool.auth.disconnectInstagram();
+    setIgAuth(status);
+  };
+
+  const handleUpdateEngine = async (): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const res = await window.spool.engine.updateYtDlp();
+      return { ok: true, message: res.message };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : 'Не вдалося оновити yt-dlp.',
+      };
+    }
+  };
+
+  const handleRetryEngineInstall = async () => {
+    setEngineProgress(null);
+    const status = await window.spool.engine.ensureInstalled();
+    setEngineStatus(status);
+  };
+
+  const activeCount = queueItems.filter(
+    (i) => i.status === 'queued' || i.status === 'downloading' || i.status === 'processing'
+  ).length;
+  const completedCount = queueItems.filter((i) => i.status === 'completed').length;
+
+  return (
+    <div className="app-shell">
+      <TitleBar
+        autoDownload={settings.autoDownload}
+        onToggleAutoDownload={() =>
+          void handleUpdateSettings({ autoDownload: !settings.autoDownload })
+        }
+        engineStatus={engineStatus}
+        maximized={maximized}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+
+      <main className="workspace">
+        {engineStatus && (
+          <EngineSetupBanner
+            status={engineStatus}
+            progress={engineProgress}
+            onRetry={() => void handleRetryEngineInstall()}
+          />
+        )}
+
+        <CaptureDock
+          inputRef={inputRef}
+          value={urlInput}
+          onChange={setUrlInput}
+          onSubmitUrl={(raw, explicit) => void handleSubmitUrl(raw, explicit)}
+          onPasteButton={() => void handlePasteButton()}
+          onClear={handleClearDock}
+          autoDownload={settings.autoDownload}
+          inspecting={inspecting}
+          disabled={!engineStatus?.ready}
+        />
+
+        <PreviewCard
+          inspecting={inspecting}
+          metadata={previewMeta}
+          error={inspectError}
+          selectedQuality={selectedQuality}
+          onSelectQuality={setSelectedQuality}
+          onDownload={() => void handleDownloadPreview()}
+          onDismiss={() => {
+            setInspectError(null);
+            setPreviewMeta(null);
+          }}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+
+        <QueueList
+          items={queueItems}
+          onCancel={(id) => void window.spool.media.cancel(id)}
+          onRetry={(id) => void window.spool.media.retry(id)}
+          onRemove={(id) => void window.spool.media.remove(id)}
+          onClearCompleted={() => void window.spool.media.clearCompleted()}
+          onOpenFile={(filePath) => void window.spool.shell.openFile(filePath)}
+          onShowInFolder={(filePath) => void window.spool.shell.showInFolder(filePath)}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      </main>
+
+      <footer className="app-footer">
+        <button
+          type="button"
+          className="footer-dir-btn"
+          onClick={() => void window.spool.shell.openDownloadDir()}
+          title={`Відкрити папку: ${settings.downloadDir}`}
+        >
+          <FolderOpen size={13} />
+          <span className="footer-dir-path">{settings.downloadDir || 'Downloads'}</span>
+        </button>
+
+        <span className="tabular">
+          {activeCount > 0
+            ? `Активних: ${activeCount}`
+            : completedCount > 0
+              ? `Збережено: ${completedCount}`
+              : 'Готово до роботи'}
+        </span>
+      </footer>
+
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        onUpdateSettings={handleUpdateSettings}
+        onPickDownloadDir={handlePickDownloadDir}
+        onPickCookieFile={handlePickCookieFile}
+        igAuth={igAuth}
+        onConnectInstagram={handleConnectInstagram}
+        onDisconnectInstagram={handleDisconnectInstagram}
+        engineStatus={engineStatus}
+        onUpdateEngine={handleUpdateEngine}
+      />
+    </div>
+  );
+}
