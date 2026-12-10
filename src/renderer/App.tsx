@@ -310,6 +310,7 @@ export function App() {
           onClear={handleClearDock}
           autoDownload={settings.autoDownload}
           inspecting={inspecting}
+          hasActivePreview={Boolean(previewMeta && previewMeta.url === urlInput.trim())}
           disabled={!engineStatus?.ready}
         />
 

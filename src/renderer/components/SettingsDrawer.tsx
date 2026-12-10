@@ -52,6 +52,7 @@ function SettingSwitch({
         role="switch"
         aria-checked={checked}
         aria-label={label}
+        className="switch-btn"
         onClick={onToggle}
       >
         <span className="switch-track" data-on={checked ? 'true' : 'false'}>
@@ -212,12 +213,12 @@ export function SettingsDrawer({
                 <span className="seg-btn-title">{preset.shortLabel}</span>
                 <span className="seg-btn-sub">
                   {preset.id === '2k'
-                    ? 'До 1440p · швидкий MP4'
+                    ? 'До 1440p, швидкий MP4'
                     : preset.id === '1080p'
-                      ? 'H.264 · усюди відкриється'
+                      ? 'H.264, усюди відкриється'
                       : preset.id === '720p'
                         ? 'Менший розмір файлу'
-                        : '320 kbps + обкладинка'}
+                        : '320 kbps з обкладинкою'}
                 </span>
               </button>
             ))}
@@ -236,7 +237,7 @@ export function SettingsDrawer({
           <SettingSwitch
             checked={settings.clipboardWatchOnFocus}
             label="Підхоплювати посилання з буфера при фокусі"
-            hint="Лише 6 відомих платформ · відкриває прев'ю без тихого старту"
+            hint="Лише 6 відомих платформ, відкриває прев'ю без тихого старту"
             onToggle={() =>
               void onUpdateSettings({
                 clipboardWatchOnFocus: !settings.clipboardWatchOnFocus,

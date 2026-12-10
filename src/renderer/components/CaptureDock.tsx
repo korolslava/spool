@@ -12,6 +12,7 @@ interface CaptureDockProps {
   onClear: () => void;
   autoDownload: boolean;
   inspecting: boolean;
+  hasActivePreview: boolean;
   disabled: boolean;
 }
 
@@ -24,6 +25,7 @@ export function CaptureDock({
   onClear,
   autoDownload,
   inspecting,
+  hasActivePreview,
   disabled,
 }: CaptureDockProps) {
   const detected = useMemo(() => {
@@ -102,7 +104,7 @@ export function CaptureDock({
       ) : (
         <button
           type="submit"
-          className="btn btn-primary"
+          className={`btn ${hasActivePreview && !autoDownload ? 'btn-secondary' : 'btn-primary'}`}
           disabled={disabled || inspecting || !detected}
         >
           {inspecting ? (
