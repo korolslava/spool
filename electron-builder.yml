@@ -1,0 +1,31 @@
+appId: com.korolslava.spool
+productName: Spool
+copyright: Copyright © 2026 Slava Korol
+directories:
+  output: release
+  buildResources: assets
+files:
+  - dist/**/*
+  - assets/icon.ico
+  - assets/icon.png
+  - assets/logo.svg
+  - package.json
+asar: true
+win:
+  icon: assets/icon.ico
+  target:
+    - target: portable
+      arch:
+        - x64
+    - target: nsis
+      arch:
+        - x64
+portable:
+  artifactName: Spool-${version}-portable-win-x64.exe
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Spool
+  artifactName: Spool-${version}-setup-win-x64.exe

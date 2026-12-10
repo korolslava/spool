@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="spoolBg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B212C"/>
+      <stop offset="100%" stop-color="#101319"/>
+    </linearGradient>
+    <linearGradient id="spoolAccent" x1="256" y1="168" x2="256" y2="372" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#69A2FF"/>
+      <stop offset="100%" stop-color="#3B7EF6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Architectural dark squircle container -->
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#spoolBg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="108" stroke="#2F394A" stroke-width="8"/>
+
+  <!-- Precision spool ring with generous bottom capture gate -->
+  <path
+    d="M 176 364 A 134 134 0 1 1 336 364"
+    stroke="#F2F5F9"
+    stroke-width="36"
+    stroke-linecap="round"
+  />
+
+  <!-- Central downward capture feed arrow -->
+  <path
+    d="M 256 176 V 348"
+    stroke="url(#spoolAccent)"
+    stroke-width="36"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 206 302 L 256 354 L 306 302"
+    stroke="url(#spoolAccent)"
+    stroke-width="36"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
