@@ -1,0 +1,13 @@
+{
+  "name": "spool-web-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency optional yt-dlp web API companion for the Spool website.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

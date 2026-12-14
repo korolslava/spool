@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: spool-web-api
+    runtime: docker
+    plan: free
+    rootDir: web-api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://korolslava.github.io
+      - key: MAX_CONCURRENT_DOWNLOADS
+        value: "2"
+      - key: MAX_FILESIZE
+        value: 300M
