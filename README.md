@@ -5,7 +5,12 @@
 <h1 align="center">Spool</h1>
 
 <p align="center">
-  Швидка мінімалістична десктопна програма під Windows для завантаження відео без водяних знаків та аудіо в максимальній якості до 2K — без сторонніх сайтів і реклами.
+  Швидка мінімалістична десктопна програма під Windows та вебсайт для завантаження відео без водяних знаків та аудіо в максимальній якості до 2K — без сторонніх сайтів і реклами.
+</p>
+
+<p align="center">
+  <a href="https://korolslava.github.io/spool/"><strong>Відкрити сайт Spool</strong></a> ·
+  <a href="https://github.com/korolslava/spool/releases/latest"><strong>Завантажити для Windows</strong></a>
 </p>
 
 ---
@@ -80,4 +85,13 @@ src/
 │       └── queue.ts          # Черга з паралельністю, дедуплікацією, скасуванням і повтором
 ├── preload/         # Ізольований contextBridge (`window.spool`)
 └── renderer/        # Сучасний темний UI (React + локальний шрифт Manrope + нативний <dialog>)
+
+site/                # Офіційний вебсайт Spool (Apple Liquid Glass, UA/EN, SEO, GitHub Pages)
+web-api/             # Опціональний open-source Node + yt-dlp бекенд (Docker + Render Blueprint)
 ```
+
+## Вебсайт і опціональний Web API
+
+- **Живий сайт (GitHub Pages):** [https://korolslava.github.io/spool/](https://korolslava.github.io/spool/)
+- Локальний запуск сайту: `npm run dev:site`, продакшн-збірка: `npm run build:site` → `dist-site/`.
+- Опціональний хмарний бекенд для завантаження прямо з браузера лежить у [`web-api/`](./web-api/README.md) (готовий `Dockerfile` + [`render.yaml`](./render.yaml) для безкоштовного деплою на Render).
