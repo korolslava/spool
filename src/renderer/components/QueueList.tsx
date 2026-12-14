@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { DownloadItem, PlatformId } from '@shared/types';
-import { getQualityPreset } from '@shared/formats';
+import { formatQualityBadge } from '@shared/formats';
 import { formatBytes } from '../utils/format';
 import { PlatformIcon } from './PlatformIcon';
 
@@ -87,7 +87,7 @@ export function QueueList({
 
       <div className="queue-list scroller">
         {items.map((item) => {
-          const preset = getQualityPreset(item.quality);
+          const qualityLabel = formatQualityBadge(item.quality);
           const isActive =
             item.status === 'queued' ||
             item.status === 'downloading' ||
@@ -110,7 +110,7 @@ export function QueueList({
                     {item.title}
                   </span>
                   <span className="queue-tag">{item.platform.label}</span>
-                  <span className="queue-tag">{preset.shortLabel}</span>
+                  <span className="queue-tag tabular">{qualityLabel}</span>
                 </div>
 
                 {isActive && (

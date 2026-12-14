@@ -1,5 +1,6 @@
 import path from 'node:path';
-import type { PlatformInfo, QualityPresetId } from '../../shared/types';
+import type { DownloadQuality, PlatformInfo } from '../../shared/types';
+import { resolveTargetHeight } from '../../shared/formats';
 import { detectPlatform, extractSafeUrl } from '../../shared/platform';
 import type { ProviderAuthContext } from './provider';
 
@@ -89,7 +90,7 @@ export function buildInspectArgs(params: {
 export function buildDownloadArgs(params: {
   url: string;
   platform: PlatformInfo;
-  quality: QualityPresetId;
+  quality: DownloadQuality;
   outputDir: string;
   binPaths: EngineBinPaths;
   auth: ProviderAuthContext;
@@ -120,59 +121,37 @@ export function buildDownloadArgs(params: {
     '%(title).120B [%(id)s].%(ext)s'
   );
 
-  switch (params.quality) {
-    case '2k':
-      args.push(
-        '-f',
-        'bv*[height<=1440]+ba/b[height<=1440]/b',
-        '-S',
-        'res:1440,ext:mp4:m4a,vcodec:h264',
-        '--merge-output-format',
-        'mp4',
-        '--remux-video',
-        'mp4',
-        '--embed-metadata'
-      );
-      break;
-    case '1080p':
-      args.push(
-        '-f',
-        'bv*[height<=1080][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=1080]+ba/b[height<=1080]/b',
-        '-S',
-        'res:1080,vcodec:h264,acodec:aac,ext:mp4:m4a',
-        '--merge-output-format',
-        'mp4',
-        '--remux-video',
-        'mp4',
-        '--embed-metadata'
-      );
-      break;
-    case '720p':
-      args.push(
-        '-f',
-        'bv*[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]/bv*[height<=720]+ba/b[height<=720]/b',
-        '-S',
-        'res:720,vcodec:h264,acodec:aac,ext:mp4:m4a',
-        '--merge-output-format',
-        'mp4',
-        '--remux-video',
-        'mp4',
-        '--embed-metadata'
-      );
-      break;
-    case 'mp3':
-      args.push(
-        '-f',
-        'bestaudio/best',
-        '-x',
-        '--audio-format',
-        'mp3',
-        '--audio-quality',
-        '0',
-        '--embed-thumbnail',
-        '--add-metadata'
-      );
-      break;
+  if (params.quality === 'mp3') {
+    args.push(
+      '-f',
+      'bestaudio/best',
+      '-x',
+      '--audio-format',
+      'mp3',
+      '--audio-quality',
+      '0',
+      '--embed-thumbnail',
+      '--add-metadata'
+    );
+  } else {
+    const targetRes = resolveTargetHeight(params.quality) ?? 1440;
+    // yt-dlp `res:<N>` uses min(width, height), handling both horizontal and vertical videos accurately
+    const sortSpec =
+      targetRes <= 1080
+        ? `res:${targetRes},vcodec:h264,acodec:aac,ext:mp4:m4a`
+        : `res:${targetRes},ext:mp4:m4a,vcodec:h264`;
+
+    args.push(
+      '-f',
+      'bv*+ba/b',
+      '-S',
+      sortSpec,
+      '--merge-output-format',
+      'mp4',
+      '--remux-video',
+      'mp4',
+      '--embed-metadata'
+    );
   }
 
   appendAuthArgs(args, safeUrl, params.auth);

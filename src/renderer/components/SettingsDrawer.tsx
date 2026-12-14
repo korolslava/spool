@@ -200,8 +200,11 @@ export function SettingsDrawer({
 
         {/* Quality */}
         <section className="setting-group">
-          <h3 className="setting-group-title">Якість за замовчуванням</h3>
-          <div className="segmented-grid" role="group" aria-label="Якість за замовчуванням">
+          <h3 className="setting-group-title">Макс. якість за замовчуванням</h3>
+          <span className="setting-hint">
+            Для відео нижчої роздільності Spool автоматично обирає найкращу доступну
+          </span>
+          <div className="segmented-grid" role="group" aria-label="Макс. якість за замовчуванням">
             {QUALITY_PRESETS.map((preset) => (
               <button
                 key={preset.id}

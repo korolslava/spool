@@ -8,6 +8,8 @@ export type PlatformId =
   | 'web';
 
 export type QualityPresetId = '2k' | '1080p' | '720p' | 'mp3';
+export type ResolutionQualityId = `${number}p`;
+export type DownloadQuality = QualityPresetId | ResolutionQualityId;
 
 export type CookieSourceMode = 'none' | 'firefox' | 'file';
 
@@ -55,7 +57,7 @@ export interface DownloadItem {
   title: string;
   uploader: string;
   platform: PlatformInfo;
-  quality: QualityPresetId;
+  quality: DownloadQuality;
   thumbnailDataUrl: string | null;
   durationSec: number | null;
   status: DownloadStatus;
@@ -123,6 +125,6 @@ export interface WindowBounds {
 
 export interface StartDownloadInput {
   url: string;
-  quality?: QualityPresetId;
+  quality?: DownloadQuality;
   metadata?: Partial<MediaMetadata>;
 }

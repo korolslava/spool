@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
-import type { MediaMetadata, PlatformInfo, QualityPresetId } from '../../shared/types';
+import type { DownloadQuality, MediaMetadata, PlatformInfo } from '../../shared/types';
 import { detectPlatform } from '../../shared/platform';
 import { fetchThumbnailAsDataUrl } from '../thumbnail';
 import type {
@@ -164,7 +164,7 @@ export class YtDlpProvider implements MediaProvider {
   download(params: {
     url: string;
     platform: PlatformInfo;
-    quality: QualityPresetId;
+    quality: DownloadQuality;
     outputDir: string;
     auth: ProviderAuthContext;
     onProgress: (progress: MediaDownloadProgress) => void;

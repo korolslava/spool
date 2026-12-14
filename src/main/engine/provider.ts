@@ -1,8 +1,8 @@
 import type {
   AppSettings,
+  DownloadQuality,
   MediaMetadata,
   PlatformInfo,
-  QualityPresetId,
 } from '../../shared/types';
 
 export interface MediaDownloadProgress {
@@ -40,7 +40,7 @@ export interface MediaProvider {
   download(params: {
     url: string;
     platform: PlatformInfo;
-    quality: QualityPresetId;
+    quality: DownloadQuality;
     outputDir: string;
     auth: ProviderAuthContext;
     onProgress: (progress: MediaDownloadProgress) => void;

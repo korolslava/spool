@@ -78,6 +78,26 @@ describe('parseMetadataJson', () => {
     expect(parsed.availableHeights).toEqual([1440, 1080, 720]);
     expect(parsed.platform.id).toBe('youtube');
   });
+
+  it('uses shortest side for vertical TikTok/Reels videos and filters out mhtml storyboards and near-duplicates', () => {
+    const raw = JSON.stringify({
+      id: 'tt-vertical',
+      title: 'Вертикальний TikTok',
+      uploader: '@creator',
+      duration: 18,
+      webpage_url: 'https://www.tiktok.com/@creator/video/123',
+      formats: [
+        { width: 1080, height: 1920, vcodec: 'h264', ext: 'mp4' },
+        { width: 1076, height: 1912, vcodec: 'hevc', ext: 'mp4' },
+        { width: 576, height: 1024, vcodec: 'h264', ext: 'mp4' },
+        { width: 160, height: 90, vcodec: '', ext: 'mhtml', protocol: 'mhtml' },
+      ],
+    });
+
+    const parsed = parseMetadataJson(raw, 'https://vm.tiktok.com/ZM6abc/');
+    expect(parsed.maxHeight).toBe(1080);
+    expect(parsed.availableHeights).toEqual([1080, 576]);
+  });
 });
 
 describe('translateYtDlpError', () => {

@@ -3,12 +3,13 @@ import { FolderOpen } from 'lucide-react';
 import type {
   AppSettings,
   DownloadItem,
+  DownloadQuality,
   EngineProgressEvent,
   EngineStatus,
   InstagramAuthStatus,
   MediaMetadata,
-  QualityPresetId,
 } from '@shared/types';
+import { pickDefaultQualityForMedia } from '@shared/formats';
 import { extractSafeUrl } from '@shared/platform';
 import { TitleBar } from './components/TitleBar';
 import { EngineSetupBanner } from './components/EngineSetupBanner';
@@ -47,7 +48,7 @@ export function App() {
   const [inspecting, setInspecting] = useState(false);
   const [previewMeta, setPreviewMeta] = useState<MediaMetadata | null>(null);
   const [inspectError, setInspectError] = useState<InspectErrorState | null>(null);
-  const [selectedQuality, setSelectedQuality] = useState<QualityPresetId>('2k');
+  const [selectedQuality, setSelectedQuality] = useState<DownloadQuality>('2k');
   const [queueItems, setQueueItems] = useState<DownloadItem[]>([]);
 
   // Hydrate initial state and subscribe to main-process broadcasts
@@ -99,7 +100,12 @@ export function App() {
         if (seq !== inspectSeqRef.current) return;
         if (result.ok) {
           setPreviewMeta(result.metadata);
-          setSelectedQuality(settings.defaultQuality);
+          setSelectedQuality(
+            pickDefaultQualityForMedia(
+              result.metadata.availableHeights,
+              settings.defaultQuality
+            )
+          );
         } else {
           setInspectError({
             message: result.message,
@@ -263,7 +269,11 @@ export function App() {
     const updated = await window.spool.settings.update(patch);
     setSettings(updated);
     if (patch.defaultQuality) {
-      setSelectedQuality(patch.defaultQuality);
+      setSelectedQuality(
+        previewMeta
+          ? pickDefaultQualityForMedia(previewMeta.availableHeights, patch.defaultQuality)
+          : patch.defaultQuality
+      );
     }
   };
 

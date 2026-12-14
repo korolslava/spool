@@ -96,24 +96,58 @@ export function parseMetadataJson(rawJson: string, originalUrl: string): ParsedR
       : originalUrl;
   const platform = detectPlatform(webpageUrl);
 
-  const heightsSet = new Set<number>();
+  const rawResolutions: number[] = [];
   if (Array.isArray(data.formats)) {
     for (const fmt of data.formats) {
       if (fmt && typeof fmt === 'object') {
         const record = fmt as Record<string, unknown>;
         const vcodec = typeof record.vcodec === 'string' ? record.vcodec : '';
-        const height = typeof record.height === 'number' ? record.height : null;
-        if (height && height > 0 && vcodec !== 'none') {
-          heightsSet.add(height);
+        const ext = typeof record.ext === 'string' ? record.ext.toLowerCase() : '';
+        const protocol = typeof record.protocol === 'string' ? record.protocol.toLowerCase() : '';
+        if (vcodec === 'none' || ext === 'mhtml' || protocol === 'mhtml') {
+          continue;
+        }
+        const height =
+          typeof record.height === 'number' && Number.isFinite(record.height) && record.height > 0
+            ? Math.round(record.height)
+            : null;
+        const width =
+          typeof record.width === 'number' && Number.isFinite(record.width) && record.width > 0
+            ? Math.round(record.width)
+            : null;
+        // Shortest side matches standard quality naming for both landscape (1920x1080 -> 1080p)
+        // and vertical TikTok/Reels/Shorts videos (1080x1920 -> 1080p).
+        const effectiveRes = height && width ? Math.min(width, height) : height;
+        if (effectiveRes && effectiveRes >= 144) {
+          rawResolutions.push(effectiveRes);
         }
       }
     }
   }
-  if (heightsSet.size === 0 && typeof data.height === 'number' && data.height > 0) {
-    heightsSet.add(data.height);
+  if (rawResolutions.length === 0) {
+    const topHeight =
+      typeof data.height === 'number' && Number.isFinite(data.height) && data.height > 0
+        ? Math.round(data.height)
+        : null;
+    const topWidth =
+      typeof data.width === 'number' && Number.isFinite(data.width) && data.width > 0
+        ? Math.round(data.width)
+        : null;
+    const effectiveTop = topHeight && topWidth ? Math.min(topWidth, topHeight) : topHeight;
+    if (effectiveTop && effectiveTop >= 144) {
+      rawResolutions.push(effectiveTop);
+    }
   }
 
-  const availableHeights = Array.from(heightsSet).sort((a, b) => b - a);
+  // Deduplicate exact and near-identical resolutions (< 20px difference), keeping the higher value
+  const sortedRaw = Array.from(new Set(rawResolutions)).sort((a, b) => b - a);
+  const availableHeights: number[] = [];
+  for (const res of sortedRaw) {
+    const prev = availableHeights[availableHeights.length - 1];
+    if (prev === undefined || prev - res >= 20) {
+      availableHeights.push(res);
+    }
+  }
   const durationRaw = typeof data.duration === 'number' && Number.isFinite(data.duration)
     ? Math.round(data.duration)
     : null;

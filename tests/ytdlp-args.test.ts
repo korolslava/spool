@@ -88,7 +88,27 @@ describe('buildInspectArgs', () => {
 });
 
 describe('buildDownloadArgs', () => {
-  it('builds 2k MP4 args with fast remux, 1440p cap, concurrent fragments, structured progress, and final path print', () => {
+  it('builds dynamic numeric resolution args (e.g. 480p) using -S res:480 for both landscape and vertical videos', () => {
+    const url = 'https://www.youtube.com/watch?v=abc123';
+    const args = buildDownloadArgs({
+      url,
+      platform: detectPlatform(url),
+      quality: '480p',
+      outputDir: 'C:\\Users\\SLAVA\\Downloads',
+      binPaths,
+      auth: emptyAuth,
+    });
+
+    expect(args).toContain('-f');
+    expect(args[args.indexOf('-f') + 1]).toBe('bv*+ba/b');
+    expect(args).toContain('-S');
+    expect(args[args.indexOf('-S') + 1]).toContain('res:480');
+    expect(args).toContain('--merge-output-format');
+    expect(args[args.indexOf('--merge-output-format') + 1]).toBe('mp4');
+    expect(args.slice(-2)).toEqual(['--', url]);
+  });
+
+  it('builds 2k MP4 args with fast remux, 1440p res cap, concurrent fragments, structured progress, and final path print', () => {
     const url = 'https://www.youtube.com/watch?v=abc123';
     const args = buildDownloadArgs({
       url,
@@ -100,7 +120,7 @@ describe('buildDownloadArgs', () => {
     });
 
     expect(args).toContain('-f');
-    expect(args[args.indexOf('-f') + 1]).toContain('height<=1440');
+    expect(args[args.indexOf('-f') + 1]).toBe('bv*+ba/b');
     expect(args).toContain('-S');
     expect(args[args.indexOf('-S') + 1]).toContain('res:1440');
     expect(args).toContain('--merge-output-format');
@@ -170,8 +190,9 @@ describe('buildDownloadArgs', () => {
       auth: emptyAuth,
     });
 
-    expect(args[args.indexOf('-f') + 1]).toContain('height<=1080');
-    expect(args[args.indexOf('-f') + 1]).toContain('vcodec^=avc1');
+    expect(args[args.indexOf('-S') + 1]).toContain('res:1080');
+    expect(args[args.indexOf('-S') + 1]).toContain('vcodec:h264');
+    expect(args[args.indexOf('-S') + 1]).toContain('acodec:aac');
     expect(args).toContain('--merge-output-format');
   });
 

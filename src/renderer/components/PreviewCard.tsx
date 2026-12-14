@@ -1,6 +1,9 @@
 import { AlertCircle, Download, Film, Loader2, Settings, X } from 'lucide-react';
-import type { MediaMetadata, QualityPresetId } from '@shared/types';
-import { describeEffectiveQuality, QUALITY_PRESETS } from '@shared/formats';
+import type { DownloadQuality, MediaMetadata } from '@shared/types';
+import {
+  buildQualityOptionsForMedia,
+  describeEffectiveQuality,
+} from '@shared/formats';
 import { formatDuration } from '../utils/format';
 import { PlatformIcon } from './PlatformIcon';
 
@@ -14,8 +17,8 @@ interface PreviewCardProps {
   inspecting: boolean;
   metadata: MediaMetadata | null;
   error: InspectErrorState | null;
-  selectedQuality: QualityPresetId;
-  onSelectQuality: (quality: QualityPresetId) => void;
+  selectedQuality: DownloadQuality;
+  onSelectQuality: (quality: DownloadQuality) => void;
   onDownload: () => void;
   onDismiss: () => void;
   onOpenSettings: () => void;
@@ -80,6 +83,7 @@ export function PreviewCard({
   if (!metadata) return null;
 
   const duration = formatDuration(metadata.durationSec);
+  const qualityOptions = buildQualityOptionsForMedia(metadata.availableHeights);
   const effectiveQuality = describeEffectiveQuality(selectedQuality, metadata.maxHeight);
 
   return (
@@ -108,17 +112,17 @@ export function PreviewCard({
           ) : null}
         </div>
 
-        <div className="quality-strip" role="group" aria-label="Вибір якості">
-          {QUALITY_PRESETS.map((preset) => (
+        <div className="quality-strip" role="group" aria-label="Доступні якості">
+          {qualityOptions.map((option) => (
             <button
-              key={preset.id}
+              key={option.id}
               type="button"
-              className="quality-pill"
-              aria-pressed={selectedQuality === preset.id}
-              onClick={() => onSelectQuality(preset.id)}
-              title={preset.description}
+              className="quality-pill tabular"
+              aria-pressed={selectedQuality === option.id}
+              onClick={() => onSelectQuality(option.id)}
+              title={option.description}
             >
-              {preset.shortLabel}
+              {option.shortLabel}
             </button>
           ))}
         </div>

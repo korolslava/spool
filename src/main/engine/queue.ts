@@ -4,9 +4,10 @@ import path from 'node:path';
 import type {
   AppSettings,
   DownloadItem,
-  QualityPresetId,
+  DownloadQuality,
   StartDownloadInput,
 } from '../../shared/types';
+import { isValidDownloadQuality } from '../../shared/formats';
 import { detectPlatform, extractSafeUrl } from '../../shared/platform';
 import type {
   MediaDownloadHandle,
@@ -14,8 +15,6 @@ import type {
   ProviderAuthContext,
 } from './provider';
 import { resolveOutputDirectory } from './ytdlp-args';
-
-const VALID_QUALITIES = new Set<QualityPresetId>(['2k', '1080p', '720p', 'mp3']);
 
 export interface DownloadQueueOptions {
   provider: MediaProvider;
@@ -84,10 +83,9 @@ export class DownloadQueue {
     }
 
     const settings = this.getSettings();
-    const quality: QualityPresetId =
-      input.quality && VALID_QUALITIES.has(input.quality)
-        ? input.quality
-        : settings.defaultQuality;
+    const quality: DownloadQuality = isValidDownloadQuality(input.quality)
+      ? input.quality
+      : settings.defaultQuality;
 
     // Deduplicate active download of same URL + quality
     const existing = this.items.find(

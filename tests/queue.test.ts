@@ -325,6 +325,11 @@ describe('DownloadQueue', () => {
     expect(queue.getItems().find((i) => i.id === item.id)?.title).toBe(
       'Справжня назва автозавантаженого відео'
     );
+
+    // Accepts dynamic valid resolution like '480p'
+    const dynamicItem = queue.enqueue({ url: 'https://youtu.be/vid480', quality: '480p' });
+    expect(dynamicItem.quality).toBe('480p');
+    expect(capturedQuality).toBe('480p');
     queue.cancelAll();
   });
 });
