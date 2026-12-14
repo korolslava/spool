@@ -1,28 +1,28 @@
 import { RefreshCw } from 'lucide-react';
-import type { EngineProgressEvent, EngineStatus } from '@shared/types';
+import type { EngineProgressEvent, EngineStatus, ResolvedLanguage } from '@shared/types';
+import { APP_COPY } from '../i18n';
 
 interface EngineSetupBannerProps {
+  lang: ResolvedLanguage;
   status: EngineStatus;
   progress: EngineProgressEvent | null;
   onRetry: () => void;
 }
 
-export function EngineSetupBanner({ status, progress, onRetry }: EngineSetupBannerProps) {
+export function EngineSetupBanner({ lang, status, progress, onRetry }: EngineSetupBannerProps) {
   if (status.ready && !status.installing && !status.updating) {
     return null;
   }
 
+  const t = APP_COPY[lang].engineBanner;
   const hasError = Boolean(status.error && !status.installing && !status.updating);
   const title = hasError
-    ? 'Не вдалося підготувати рушій завантаження'
+    ? t.errorTitle
     : status.updating
-      ? 'Оновлення рушія yt-dlp'
-      : 'Первинне налаштування рушія (одноразово)';
+      ? t.updatingTitle
+      : t.setupTitle;
 
-  const sub = hasError
-    ? status.error
-    : progress?.message || 'Завантаження yt-dlp, ffmpeg та Deno…';
-
+  const sub = hasError ? status.error : progress?.message || t.defaultSub;
   const hasPercent = typeof progress?.percent === 'number';
 
   return (
@@ -39,7 +39,7 @@ export function EngineSetupBanner({ status, progress, onRetry }: EngineSetupBann
         {hasError ? (
           <button type="button" className="btn btn-sm btn-primary" onClick={onRetry}>
             <RefreshCw size={13} />
-            <span>Спробувати ще раз</span>
+            <span>{t.retry}</span>
           </button>
         ) : hasPercent ? (
           <span className="setup-banner-sub tabular">{progress.percent}%</span>

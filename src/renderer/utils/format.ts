@@ -1,3 +1,5 @@
+import type { ResolvedLanguage } from '@shared/types';
+
 export function formatDuration(seconds: number | null): string {
   if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return '';
   const total = Math.round(seconds);
@@ -10,9 +12,9 @@ export function formatDuration(seconds: number | null): string {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
-export function formatBytes(bytes: number | null): string {
+export function formatBytes(bytes: number | null, lang: ResolvedLanguage = 'uk'): string {
   if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return '';
-  const units = ['Б', 'КБ', 'МБ', 'ГБ'];
+  const units = lang === 'en' ? ['B', 'KB', 'MB', 'GB'] : ['Б', 'КБ', 'МБ', 'ГБ'];
   let value = bytes;
   let idx = 0;
   while (value >= 1024 && idx < units.length - 1) {

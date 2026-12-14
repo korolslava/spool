@@ -3,6 +3,7 @@ import type {
   QualityPreset,
   QualityPresetId,
   ResolutionQualityId,
+  ResolvedLanguage,
 } from './types';
 
 export const QUALITY_PRESETS: readonly QualityPreset[] = [
@@ -97,13 +98,17 @@ function descriptionForHeight(height: number): string {
  * ordered highest-first, followed by MP3 audio extraction.
  */
 export function buildQualityOptionsForMedia(
-  availableHeights: readonly number[]
+  availableHeights: readonly number[],
+  lang: ResolvedLanguage = 'uk'
 ): MediaQualityOption[] {
   const mp3Preset = getQualityPreset('mp3');
   const mp3Option: MediaQualityOption = {
     id: 'mp3',
     shortLabel: mp3Preset.shortLabel,
-    description: mp3Preset.description,
+    description:
+      lang === 'en'
+        ? 'Best audio track in MP3 320 kbps with cover art'
+        : mp3Preset.description,
     isAudioOnly: true,
   };
 
@@ -119,8 +124,11 @@ export function buildQualityOptionsForMedia(
     return [
       {
         id: '2k',
-        shortLabel: 'Найкраща',
-        description: 'Максимальна доступна якість відео у MP4',
+        shortLabel: lang === 'en' ? 'Best' : 'Найкраща',
+        description:
+          lang === 'en'
+            ? 'Highest available video quality in MP4'
+            : 'Максимальна доступна якість відео у MP4',
         isAudioOnly: false,
         height: 1440,
       },
@@ -133,7 +141,10 @@ export function buildQualityOptionsForMedia(
     .map((height) => ({
       id: `${height}p` as ResolutionQualityId,
       shortLabel: labelForHeight(height),
-      description: `Завантажити у ${descriptionForHeight(height)}`,
+      description:
+        lang === 'en'
+          ? `Download in ${descriptionForHeight(height)}`
+          : `Завантажити у ${descriptionForHeight(height)}`,
       isAudioOnly: false,
       height,
     }));
@@ -177,16 +188,19 @@ export function formatQualityBadge(quality: DownloadQuality): string {
 
 export function describeEffectiveQuality(
   quality: DownloadQuality,
-  sourceMaxHeight: number | null
+  sourceMaxHeight: number | null,
+  lang: ResolvedLanguage = 'uk'
 ): string {
   if (quality === 'mp3') {
     return 'MP3 · 320 kbps';
   }
 
+  const maxSuffix = lang === 'en' ? 'source max' : 'макс. джерела';
+
   // Preset '2k' may still be used when source heights are unknown or in auto-download mode
   if (quality === '2k') {
     if (sourceMaxHeight && sourceMaxHeight > 0 && sourceMaxHeight < 1440) {
-      return `${sourceMaxHeight}p MP4 (макс. джерела)`;
+      return `${sourceMaxHeight}p MP4 (${maxSuffix})`;
     }
     return '2K (1440p) MP4';
   }
@@ -194,7 +208,7 @@ export function describeEffectiveQuality(
   const target = resolveTargetHeight(quality);
   if (target !== null) {
     if (sourceMaxHeight && sourceMaxHeight > 0 && sourceMaxHeight < target) {
-      return `${sourceMaxHeight}p MP4 (макс. джерела)`;
+      return `${sourceMaxHeight}p MP4 (${maxSuffix})`;
     }
     return descriptionForHeight(target);
   }

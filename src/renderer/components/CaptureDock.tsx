@@ -1,9 +1,12 @@
 import { useMemo, type ClipboardEvent, type FormEvent, type RefObject } from 'react';
 import { ClipboardPaste, Link2, Loader2, X, Download } from 'lucide-react';
+import type { ResolvedLanguage } from '@shared/types';
 import { detectPlatform, extractSafeUrl } from '@shared/platform';
+import { APP_COPY } from '../i18n';
 import { PlatformIcon } from './PlatformIcon';
 
 interface CaptureDockProps {
+  lang: ResolvedLanguage;
   inputRef: RefObject<HTMLInputElement | null>;
   value: string;
   onChange: (val: string) => void;
@@ -17,6 +20,7 @@ interface CaptureDockProps {
 }
 
 export function CaptureDock({
+  lang,
   inputRef,
   value,
   onChange,
@@ -28,6 +32,8 @@ export function CaptureDock({
   hasActivePreview,
   disabled,
 }: CaptureDockProps) {
+  const t = APP_COPY[lang].dock;
+
   const detected = useMemo(() => {
     const safe = extractSafeUrl(value);
     return safe ? detectPlatform(safe) : null;
@@ -74,8 +80,8 @@ export function CaptureDock({
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         onPaste={handlePaste}
-        placeholder="Вставте посилання з TikTok, Instagram, Pinterest, YouTube…"
-        aria-label="Посилання на відео"
+        placeholder={t.placeholder}
+        aria-label={t.ariaLabel}
         autoComplete="off"
         spellCheck={false}
       />
@@ -85,7 +91,7 @@ export function CaptureDock({
           type="button"
           className="capture-clear-btn"
           onClick={onClear}
-          aria-label="Очистити поле"
+          aria-label={t.clear}
         >
           <X size={15} />
         </button>
@@ -99,7 +105,7 @@ export function CaptureDock({
           onClick={onPasteButton}
         >
           <ClipboardPaste size={15} />
-          <span>Вставити</span>
+          <span>{t.paste}</span>
         </button>
       ) : (
         <button
@@ -110,15 +116,15 @@ export function CaptureDock({
           {inspecting ? (
             <>
               <Loader2 size={15} className="spin" />
-              <span>Пошук…</span>
+              <span>{t.searching}</span>
             </>
           ) : autoDownload ? (
             <>
               <Download size={15} />
-              <span>Завантажити</span>
+              <span>{t.download}</span>
             </>
           ) : (
-            <span>Перевірити</span>
+            <span>{t.inspect}</span>
           )}
         </button>
       )}

@@ -94,6 +94,8 @@ describe('formatQualityBadge & describeEffectiveQuality', () => {
     expect(describeEffectiveQuality('1440p', 1440)).toBe('2K (1440p) MP4');
     expect(describeEffectiveQuality('2160p', 2160)).toBe('4K (2160p) MP4');
     expect(describeEffectiveQuality('2k', 1080)).toBe('1080p MP4 (макс. джерела)');
+    expect(describeEffectiveQuality('2k', 1080, 'en')).toBe('1080p MP4 (source max)');
     expect(describeEffectiveQuality('mp3', 1080)).toBe('MP3 · 320 kbps');
+    expect(buildQualityOptionsForMedia([], 'en')[0].shortLabel).toBe('Best');
   });
 });

@@ -52,18 +52,22 @@ describe('AppStore', () => {
     expect(defaults.autoDownload).toBe(false);
     expect(defaults.clipboardWatchOnFocus).toBe(false);
     expect(defaults.maxConcurrentDownloads).toBe(2);
+    expect(defaults.language).toBe('auto');
 
     const updated = store.updateSettings({
       autoDownload: true,
       maxConcurrentDownloads: 99, // should clamp to 4
+      language: 'en',
     });
     expect(updated.autoDownload).toBe(true);
     expect(updated.maxConcurrentDownloads).toBe(4);
+    expect(updated.language).toBe('en');
 
     // Re-open store from disk
     const reloaded = new AppStore(tmpDir, 'C:\\Users\\SLAVA\\Downloads');
     expect(reloaded.getSettings().autoDownload).toBe(true);
     expect(reloaded.getSettings().maxConcurrentDownloads).toBe(4);
+    expect(reloaded.getSettings().language).toBe('en');
   });
 
   it('recovers cleanly from corrupt JSON config without throwing', () => {

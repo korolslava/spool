@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
+  AppLanguageSetting,
   AppSettings,
   CookieSourceMode,
   DownloadItem,
@@ -11,6 +12,7 @@ import type {
 const MAX_HISTORY_ITEMS = 100;
 const VALID_QUALITIES = new Set<QualityPresetId>(['2k', '1080p', '720p', 'mp3']);
 const VALID_COOKIE_MODES = new Set<CookieSourceMode>(['none', 'firefox', 'file']);
+const VALID_LANGUAGES = new Set<AppLanguageSetting>(['auto', 'en', 'uk']);
 
 function clampConcurrency(value: unknown, fallback = 2): number {
   const num = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : fallback;
@@ -89,6 +91,9 @@ export class AppStore {
         ? raw.cookieSourceMode
         : 'none';
 
+    const language: AppLanguageSetting =
+      raw?.language && VALID_LANGUAGES.has(raw.language) ? raw.language : 'auto';
+
     return {
       downloadDir,
       groupByPlatform: Boolean(raw?.groupByPlatform),
@@ -99,6 +104,7 @@ export class AppStore {
       cookieSourceMode,
       customCookieFilePath:
         typeof raw?.customCookieFilePath === 'string' ? raw.customCookieFilePath : '',
+      language,
     };
   }
 

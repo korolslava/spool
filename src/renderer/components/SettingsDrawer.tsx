@@ -10,15 +10,19 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AppLanguageSetting,
   AppSettings,
   AppUpdateState,
   CookieSourceMode,
   EngineStatus,
   InstagramAuthStatus,
+  ResolvedLanguage,
 } from '@shared/types';
 import { QUALITY_PRESETS } from '@shared/formats';
+import { APP_COPY } from '../i18n';
 
 interface SettingsDrawerProps {
+  lang: ResolvedLanguage;
   open: boolean;
   onClose: () => void;
   settings: AppSettings;
@@ -69,6 +73,7 @@ function SettingSwitch({
 }
 
 export function SettingsDrawer({
+  lang,
   open,
   onClose,
   settings,
@@ -84,6 +89,7 @@ export function SettingsDrawer({
   onCheckAppUpdate,
   onInstallAppUpdate,
 }: SettingsDrawerProps) {
+  const t = APP_COPY[lang].settings;
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [updatingEngine, setUpdatingEngine] = useState(false);
   const [connectingIg, setConnectingIg] = useState(false);
@@ -158,6 +164,12 @@ export function SettingsDrawer({
     }
   };
 
+  const languageOptions: ReadonlyArray<{ id: AppLanguageSetting; label: string }> = [
+    { id: 'auto', label: t.languageAuto },
+    { id: 'en', label: t.languageEn },
+    { id: 'uk', label: t.languageUk },
+  ];
+
   return (
     <dialog
       ref={dialogRef}
@@ -167,22 +179,41 @@ export function SettingsDrawer({
     >
       <div className="drawer-header">
         <h2 id="settings-drawer-title" className="drawer-title">
-          Налаштування
+          {t.title}
         </h2>
         <button
           type="button"
           className="icon-btn"
           onClick={() => dialogRef.current?.close()}
-          aria-label="Закрити налаштування"
+          aria-label={t.close}
         >
           <X size={16} />
         </button>
       </div>
 
       <div className="drawer-content scroller">
+        {/* Language */}
+        <section className="setting-group">
+          <h3 className="setting-group-title">{t.languageGroup}</h3>
+          <span className="setting-hint">{t.languageHint}</span>
+          <div className="segmented-row-3" role="group" aria-label={t.languageGroup}>
+            {languageOptions.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className="seg-btn centered"
+                aria-pressed={settings.language === opt.id}
+                onClick={() => void onUpdateSettings({ language: opt.id })}
+              >
+                <span className="seg-btn-title">{opt.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* Storage */}
         <section className="setting-group">
-          <h3 className="setting-group-title">Збереження файлів</h3>
+          <h3 className="setting-group-title">{t.storageGroup}</h3>
           <div className="path-box">
             <span className="path-box-text" title={settings.downloadDir}>
               {settings.downloadDir}
@@ -193,13 +224,13 @@ export function SettingsDrawer({
               onClick={() => void onPickDownloadDir()}
             >
               <FolderOpen size={13} />
-              <span>Змінити</span>
+              <span>{t.changeFolder}</span>
             </button>
           </div>
           <SettingSwitch
             checked={settings.groupByPlatform}
-            label="Сортувати по папках платформ"
-            hint="Наприклад: Downloads\TikTok, Downloads\Instagram"
+            label={t.groupByPlatform}
+            hint={t.groupByPlatformHint}
             onToggle={() =>
               void onUpdateSettings({ groupByPlatform: !settings.groupByPlatform })
             }
@@ -208,11 +239,9 @@ export function SettingsDrawer({
 
         {/* Quality */}
         <section className="setting-group">
-          <h3 className="setting-group-title">Макс. якість за замовчуванням</h3>
-          <span className="setting-hint">
-            Для відео нижчої роздільності Spool автоматично обирає найкращу доступну
-          </span>
-          <div className="segmented-grid" role="group" aria-label="Макс. якість за замовчуванням">
+          <h3 className="setting-group-title">{t.qualityGroup}</h3>
+          <span className="setting-hint">{t.qualityHint}</span>
+          <div className="segmented-grid" role="group" aria-label={t.qualityGroup}>
             {QUALITY_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -222,15 +251,7 @@ export function SettingsDrawer({
                 onClick={() => void onUpdateSettings({ defaultQuality: preset.id })}
               >
                 <span className="seg-btn-title">{preset.shortLabel}</span>
-                <span className="seg-btn-sub">
-                  {preset.id === '2k'
-                    ? 'До 1440p, швидкий MP4'
-                    : preset.id === '1080p'
-                      ? 'H.264, усюди відкриється'
-                      : preset.id === '720p'
-                        ? 'Менший розмір файлу'
-                        : '320 kbps з обкладинкою'}
-                </span>
+                <span className="seg-btn-sub">{t.presetSub[preset.id]}</span>
               </button>
             ))}
           </div>
@@ -238,18 +259,18 @@ export function SettingsDrawer({
 
         {/* Workflow & Concurrency */}
         <section className="setting-group">
-          <h3 className="setting-group-title">Автоматизація та черга</h3>
+          <h3 className="setting-group-title">{t.workflowGroup}</h3>
           <SettingSwitch
             checked={settings.autoDownload}
-            label="Автоскачування після вставки"
-            hint="Одразу додає відео в чергу при вставці (Ctrl+V або «Вставити»)"
+            label={t.autoDownload}
+            hint={t.autoDownloadHint}
             onToggle={() => void onUpdateSettings({ autoDownload: !settings.autoDownload })}
           />
           <div className="setting-divider" />
           <SettingSwitch
             checked={settings.clipboardWatchOnFocus}
-            label="Підхоплювати посилання з буфера при фокусі"
-            hint="Лише 6 відомих платформ, відкриває прев'ю без тихого старту"
+            label={t.clipboardWatch}
+            hint={t.clipboardWatchHint}
             onToggle={() =>
               void onUpdateSettings({
                 clipboardWatchOnFocus: !settings.clipboardWatchOnFocus,
@@ -258,8 +279,8 @@ export function SettingsDrawer({
           />
           <div className="setting-divider" />
           <div className="setting-copy" style={{ gap: 6 }}>
-            <span className="setting-label">Одночасних завантажень</span>
-            <div className="segmented-row-4" role="group" aria-label="Одночасних завантажень">
+            <span className="setting-label">{t.concurrency}</span>
+            <div className="segmented-row-4" role="group" aria-label={t.concurrency}>
               {[1, 2, 3, 4].map((count) => (
                 <button
                   key={count}
@@ -277,14 +298,12 @@ export function SettingsDrawer({
 
         {/* Instagram & Cookies */}
         <section className="setting-group">
-          <h3 className="setting-group-title">Авторизація (Instagram і приватні відео)</h3>
+          <h3 className="setting-group-title">{t.authGroup}</h3>
           <div className="setting-row">
             <div className="setting-copy">
-              <span className="setting-label">Вбудований вхід Instagram</span>
+              <span className="setting-label">{t.igTitle}</span>
               <span className="setting-hint">
-                {igAuth.connected
-                  ? 'Підключено · куки застосовуються лише для Instagram'
-                  : 'Потрібно, лише якщо Instagram просить увійти в акаунт'}
+                {igAuth.connected ? t.igConnectedHint : t.igDisconnectedHint}
               </span>
             </div>
             {igAuth.connected ? (
@@ -294,7 +313,7 @@ export function SettingsDrawer({
                 onClick={() => void onDisconnectInstagram()}
               >
                 <LogOut size={13} />
-                <span>Вийти</span>
+                <span>{t.igDisconnect}</span>
               </button>
             ) : (
               <button
@@ -304,7 +323,7 @@ export function SettingsDrawer({
                 onClick={() => void handleIgConnectClick()}
               >
                 <LogIn size={13} />
-                <span>{connectingIg ? 'Очікування…' : 'Підключити'}</span>
+                <span>{connectingIg ? t.igWaiting : t.igConnect}</span>
               </button>
             )}
           </div>
@@ -312,13 +331,13 @@ export function SettingsDrawer({
           {igAuth.connected && (
             <div className="inline-note ok" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <CheckCircle2 size={14} />
-              <span>Сесія Instagram активна й ізольована від інших платформ.</span>
+              <span>{t.igActiveNote}</span>
             </div>
           )}
 
           <div className="setting-copy" style={{ gap: 6, marginTop: 4 }}>
             <label htmlFor="cookie-mode-select" className="setting-label">
-              Додаткові куки для інших сайтів
+              {t.extraCookiesLabel}
             </label>
             <select
               id="cookie-mode-select"
@@ -330,15 +349,15 @@ export function SettingsDrawer({
                 })
               }
             >
-              <option value="none">Не використовувати (рекомендовано)</option>
-              <option value="firefox">Із браузера Firefox</option>
-              <option value="file">Власний файл cookies.txt</option>
+              <option value="none">{t.cookieNone}</option>
+              <option value="firefox">{t.cookieFirefox}</option>
+              <option value="file">{t.cookieFile}</option>
             </select>
 
             {settings.cookieSourceMode === 'file' && (
               <div className="path-box">
                 <span className="path-box-text" title={settings.customCookieFilePath}>
-                  {settings.customCookieFilePath || 'Файл не обрано'}
+                  {settings.customCookieFilePath || t.noFileSelected}
                 </span>
                 <button
                   type="button"
@@ -346,7 +365,7 @@ export function SettingsDrawer({
                   onClick={() => void onPickCookieFile()}
                 >
                   <Upload size={13} />
-                  <span>Обрати</span>
+                  <span>{t.chooseFile}</span>
                 </button>
               </div>
             )}
@@ -355,7 +374,7 @@ export function SettingsDrawer({
 
         {/* Engine */}
         <section className="setting-group">
-          <h3 className="setting-group-title">Рушій завантаження</h3>
+          <h3 className="setting-group-title">{t.engineGroup}</h3>
           <div className="engine-meta-grid tabular">
             <div className="engine-meta-cell">
               <span className="engine-meta-name">yt-dlp</span>
@@ -364,13 +383,13 @@ export function SettingsDrawer({
             <div className="engine-meta-cell">
               <span className="engine-meta-name">ffmpeg</span>
               <span className="engine-meta-val">
-                {engineStatus?.ffmpegInstalled ? 'Готовий' : 'Немає'}
+                {engineStatus?.ffmpegInstalled ? t.ready : t.missing}
               </span>
             </div>
             <div className="engine-meta-cell">
               <span className="engine-meta-name">Deno JS</span>
               <span className="engine-meta-val">
-                {engineStatus?.denoInstalled ? 'Готовий' : 'Немає'}
+                {engineStatus?.denoInstalled ? t.ready : t.missing}
               </span>
             </div>
           </div>
@@ -382,9 +401,7 @@ export function SettingsDrawer({
             onClick={() => void handleEngineUpdateClick()}
           >
             <RefreshCw size={14} className={updatingEngine ? 'spin' : undefined} />
-            <span>
-              {updatingEngine ? 'Перевірка та оновлення…' : 'Перевірити оновлення yt-dlp'}
-            </span>
+            <span>{updatingEngine ? t.checkingEngineUpdate : t.checkEngineUpdate}</span>
           </button>
 
           {engineFeedback && (
@@ -397,14 +414,12 @@ export function SettingsDrawer({
         {/* App Auto-Update */}
         <section className="setting-group">
           <div className="setting-row">
-            <h3 className="setting-group-title">Оновлення Spool</h3>
+            <h3 className="setting-group-title">{t.appUpdateGroup}</h3>
             <span className="queue-tag tabular">
-              v{updateState?.currentVersion ?? '1.2.0'}
+              v{updateState?.currentVersion ?? '1.3.0'}
             </span>
           </div>
-          <span className="setting-hint">
-            Spool автоматично перевіряє нові релізи на GitHub і пропонує перезапуск угорі вікна.
-          </span>
+          <span className="setting-hint">{t.appUpdateHint}</span>
 
           {updateState?.phase === 'ready' ? (
             <button
@@ -413,7 +428,7 @@ export function SettingsDrawer({
               onClick={() => void onInstallAppUpdate()}
             >
               <RotateCw size={14} />
-              <span>Оновити й перезапустити (v{updateState.latestVersion})</span>
+              <span>{t.restartToUpdate(updateState.latestVersion ?? '')}</span>
             </button>
           ) : (
             <button
@@ -434,18 +449,19 @@ export function SettingsDrawer({
               />
               <span>
                 {updateState?.phase === 'checking'
-                  ? 'Перевірка оновлень…'
+                  ? t.checkingAppUpdate
                   : updateState?.phase === 'downloading'
-                    ? `Завантаження v${updateState.latestVersion ?? ''} (${updateState.downloadPercent ?? 0}%)…`
-                    : 'Перевірити оновлення програми'}
+                    ? t.downloadingAppUpdate(
+                        updateState.latestVersion ?? '',
+                        updateState.downloadPercent ?? 0
+                      )
+                    : t.checkAppUpdate}
               </span>
             </button>
           )}
 
           {updateState?.phase === 'up-to-date' && (
-            <div className="inline-note ok">
-              Встановлено найсвіжішу версію Spool (v{updateState.currentVersion}).
-            </div>
+            <div className="inline-note ok">{t.upToDate(updateState.currentVersion)}</div>
           )}
 
           {updateState?.phase === 'error' && updateState.error && (

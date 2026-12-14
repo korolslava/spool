@@ -29,6 +29,7 @@ function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     maxConcurrentDownloads: 2,
     cookieSourceMode: 'none',
     customCookieFilePath: '',
+    language: 'auto',
     ...overrides,
   };
 }

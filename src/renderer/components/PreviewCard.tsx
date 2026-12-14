@@ -1,9 +1,10 @@
 import { AlertCircle, Download, Film, Loader2, Settings, X } from 'lucide-react';
-import type { DownloadQuality, MediaMetadata } from '@shared/types';
+import type { DownloadQuality, MediaMetadata, ResolvedLanguage } from '@shared/types';
 import {
   buildQualityOptionsForMedia,
   describeEffectiveQuality,
 } from '@shared/formats';
+import { APP_COPY } from '../i18n';
 import { formatDuration } from '../utils/format';
 import { PlatformIcon } from './PlatformIcon';
 
@@ -14,6 +15,7 @@ export interface InspectErrorState {
 }
 
 interface PreviewCardProps {
+  lang: ResolvedLanguage;
   inspecting: boolean;
   metadata: MediaMetadata | null;
   error: InspectErrorState | null;
@@ -25,6 +27,7 @@ interface PreviewCardProps {
 }
 
 export function PreviewCard({
+  lang,
   inspecting,
   metadata,
   error,
@@ -34,12 +37,14 @@ export function PreviewCard({
   onDismiss,
   onOpenSettings,
 }: PreviewCardProps) {
+  const t = APP_COPY[lang].preview;
+
   if (inspecting) {
     return (
       <div className="inspect-banner" role="status" aria-live="polite">
         <div className="preview-meta">
           <Loader2 size={16} className="spin" />
-          <span>Отримуємо інформацію про відео та доступні якості…</span>
+          <span>{t.inspecting}</span>
         </div>
       </div>
     );
@@ -55,7 +60,7 @@ export function PreviewCard({
           </div>
           {error.detail && (
             <details className="inspect-error-detail">
-              <summary>Технічні деталі</summary>
+              <summary>{t.technicalDetails}</summary>
               <pre>{error.detail}</pre>
             </details>
           )}
@@ -64,14 +69,14 @@ export function PreviewCard({
           {error.action === 'open-settings' && (
             <button type="button" className="btn btn-sm btn-secondary" onClick={onOpenSettings}>
               <Settings size={13} />
-              <span>Налаштування</span>
+              <span>{t.settings}</span>
             </button>
           )}
           <button
             type="button"
             className="icon-btn"
             onClick={onDismiss}
-            aria-label="Закрити повідомлення"
+            aria-label={t.dismiss}
           >
             <X size={15} />
           </button>
@@ -83,11 +88,11 @@ export function PreviewCard({
   if (!metadata) return null;
 
   const duration = formatDuration(metadata.durationSec);
-  const qualityOptions = buildQualityOptionsForMedia(metadata.availableHeights);
-  const effectiveQuality = describeEffectiveQuality(selectedQuality, metadata.maxHeight);
+  const qualityOptions = buildQualityOptionsForMedia(metadata.availableHeights, lang);
+  const effectiveQuality = describeEffectiveQuality(selectedQuality, metadata.maxHeight, lang);
 
   return (
-    <section className="preview-card" aria-label="Попередній перегляд відео">
+    <section className="preview-card" aria-label={t.ariaPreview}>
       <div className="preview-thumb-box">
         {metadata.thumbnailDataUrl ? (
           <img src={metadata.thumbnailDataUrl} alt="" />
@@ -108,11 +113,11 @@ export function PreviewCard({
           </span>
           <span>{metadata.uploader}</span>
           {metadata.maxHeight ? (
-            <span className="tabular">До {metadata.maxHeight}p</span>
+            <span className="tabular">{t.upTo(metadata.maxHeight)}</span>
           ) : null}
         </div>
 
-        <div className="quality-strip" role="group" aria-label="Доступні якості">
+        <div className="quality-strip" role="group" aria-label={t.ariaQualities}>
           {qualityOptions.map((option) => (
             <button
               key={option.id}
@@ -131,7 +136,7 @@ export function PreviewCard({
       <div className="preview-actions">
         <button type="button" className="btn btn-primary" onClick={onDownload}>
           <Download size={15} />
-          <span>Завантажити</span>
+          <span>{t.download}</span>
         </button>
         <span className="preview-effective-label tabular">{effectiveQuality}</span>
       </div>

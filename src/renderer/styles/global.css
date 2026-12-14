@@ -1273,6 +1273,16 @@ dialog.settings-dialog[open]::backdrop {
   gap: 7px;
 }
 
+.segmented-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-inset);
+  border: 1px solid var(--glass-border-subtle);
+}
+
 .segmented-row-4 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

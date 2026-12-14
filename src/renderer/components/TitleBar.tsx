@@ -7,10 +7,12 @@ import {
   RotateCw,
   Loader2,
 } from 'lucide-react';
-import type { AppUpdateState, EngineStatus } from '@shared/types';
+import type { AppUpdateState, EngineStatus, ResolvedLanguage } from '@shared/types';
+import { APP_COPY } from '../i18n';
 import { SpoolLogo } from './PlatformIcon';
 
 interface TitleBarProps {
+  lang: ResolvedLanguage;
   autoDownload: boolean;
   onToggleAutoDownload: () => void;
   engineStatus: EngineStatus | null;
@@ -21,6 +23,7 @@ interface TitleBarProps {
 }
 
 export function TitleBar({
+  lang,
   autoDownload,
   onToggleAutoDownload,
   engineStatus,
@@ -29,6 +32,8 @@ export function TitleBar({
   maximized,
   onOpenSettings,
 }: TitleBarProps) {
+  const t = APP_COPY[lang].titleBar;
+
   const dotClass = !engineStatus
     ? 'warn'
     : engineStatus.ready
@@ -38,14 +43,14 @@ export function TitleBar({
         : 'warn';
 
   const settingsTooltip = !engineStatus
-    ? 'Налаштування · Перевірка рушія…'
+    ? t.settingsCheckingTip
     : engineStatus.installing
-      ? 'Налаштування · Встановлення рушія…'
+      ? t.settingsInstallingTip
       : engineStatus.updating
-        ? 'Налаштування · Оновлення yt-dlp…'
+        ? t.settingsUpdatingTip
         : engineStatus.ready
-          ? `Налаштування · Рушій готовий (yt-dlp ${engineStatus.ytDlpVersion ?? ''})`.trim()
-          : 'Налаштування · Потрібно підготувати рушій';
+          ? t.settingsReadyTip(engineStatus.ytDlpVersion ?? '')
+          : t.settingsNeedSetupTip;
 
   return (
     <header className="titlebar">
@@ -61,12 +66,12 @@ export function TitleBar({
           aria-checked={autoDownload}
           className="toggle-pill titlebar-no-drag"
           onClick={onToggleAutoDownload}
-          title="Одразу завантажувати після вставки посилання без прев'ю"
+          title={t.autoDownloadTip}
         >
           <span className="switch-track compact" data-on={autoDownload ? 'true' : 'false'}>
             <span className="switch-thumb" />
           </span>
-          <span>Автоскачування</span>
+          <span>{t.autoDownload}</span>
         </button>
       </div>
 
@@ -76,11 +81,11 @@ export function TitleBar({
             className="update-progress-pill tabular"
             role="status"
             aria-live="polite"
-            title={`Завантаження Spool v${updateState.latestVersion ?? ''}`}
+            title={t.downloadingUpdateTip(updateState.latestVersion ?? '')}
           >
             <Loader2 size={13} className="spin" aria-hidden="true" />
             <span>
-              Оновлення
+              {t.updating}
               {typeof updateState.downloadPercent === 'number'
                 ? ` ${updateState.downloadPercent}%`
                 : '…'}
@@ -93,12 +98,10 @@ export function TitleBar({
             type="button"
             className="update-ready-pill tabular"
             onClick={onInstallUpdate}
-            title={`Перезапустити Spool, щоб встановити версію v${updateState.latestVersion ?? ''}`}
+            title={t.updateBtnTip(updateState.latestVersion ?? '')}
           >
             <RotateCw size={13} aria-hidden="true" />
-            <span>
-              Оновити{updateState.latestVersion ? ` v${updateState.latestVersion}` : ''}
-            </span>
+            <span>{t.updateBtn(updateState.latestVersion)}</span>
           </button>
         )}
 
@@ -106,11 +109,11 @@ export function TitleBar({
           type="button"
           className="settings-glass-btn"
           onClick={onOpenSettings}
-          aria-label="Налаштування"
+          aria-label={t.settings}
           title={settingsTooltip}
         >
           <SlidersHorizontal size={14} aria-hidden="true" />
-          <span>Налаштування</span>
+          <span>{t.settings}</span>
           <span className={`status-dot ${dotClass}`} aria-hidden="true" />
         </button>
 
@@ -119,7 +122,7 @@ export function TitleBar({
             type="button"
             className="win-btn"
             onClick={() => void window.spool.window.minimize()}
-            aria-label="Згорнути"
+            aria-label={t.minimize}
           >
             <Minus size={13} />
           </button>
@@ -127,7 +130,7 @@ export function TitleBar({
             type="button"
             className="win-btn"
             onClick={() => void window.spool.window.toggleMaximize()}
-            aria-label={maximized ? 'Відновити вікно' : 'Розгорнути'}
+            aria-label={maximized ? t.restore : t.maximize}
           >
             {maximized ? <Copy size={11} /> : <Square size={11} />}
           </button>
@@ -135,7 +138,7 @@ export function TitleBar({
             type="button"
             className="win-btn close"
             onClick={() => void window.spool.window.close()}
-            aria-label="Закрити"
+            aria-label={t.close}
           >
             <X size={14} />
           </button>

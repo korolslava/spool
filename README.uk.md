@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/screenshots/spool-app.png" alt="Інтерфейс Spool у стилі Apple Liquid Glass" width="840" />
+  <img src="./docs/screenshots/spool-app-uk.png" alt="Інтерфейс Spool у стилі Apple Liquid Glass" width="840" />
 </p>
 
 ---

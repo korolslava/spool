@@ -12,6 +12,7 @@ import type {
 } from '@shared/types';
 import { pickDefaultQualityForMedia } from '@shared/formats';
 import { extractSafeUrl } from '@shared/platform';
+import { APP_COPY, resolveAppLanguage } from './i18n';
 import { TitleBar } from './components/TitleBar';
 import { EngineSetupBanner } from './components/EngineSetupBanner';
 import { CaptureDock } from './components/CaptureDock';
@@ -28,6 +29,7 @@ const FALLBACK_SETTINGS: AppSettings = {
   maxConcurrentDownloads: 2,
   cookieSourceMode: 'none',
   customCookieFilePath: '',
+  language: 'auto',
 };
 
 export function App() {
@@ -52,6 +54,13 @@ export function App() {
   const [inspectError, setInspectError] = useState<InspectErrorState | null>(null);
   const [selectedQuality, setSelectedQuality] = useState<DownloadQuality>('2k');
   const [queueItems, setQueueItems] = useState<DownloadItem[]>([]);
+
+  const lang = resolveAppLanguage(settings.language);
+  const t = APP_COPY[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   // Hydrate initial state and subscribe to main-process broadcasts
   useEffect(() => {
@@ -122,7 +131,7 @@ export function App() {
       } catch (err) {
         if (seq !== inspectSeqRef.current) return;
         setInspectError({
-          message: 'Не вдалося перевірити посилання.',
+          message: t.errors.inspectFailed,
           detail: err instanceof Error ? err.message : String(err),
           action: null,
         });
@@ -132,7 +141,7 @@ export function App() {
         }
       }
     },
-    [settings.defaultQuality]
+    [settings.defaultQuality, t.errors.inspectFailed]
   );
 
   const handleSubmitUrl = useCallback(
@@ -141,7 +150,7 @@ export function App() {
       const safeUrl = extractSafeUrl(rawText);
       if (!safeUrl) {
         setInspectError({
-          message: 'Вставте коректне посилання з http:// або https://.',
+          message: t.errors.invalidUrl,
           detail: null,
           action: null,
         });
@@ -164,7 +173,7 @@ export function App() {
           setUrlInput('');
         } catch (err) {
           setInspectError({
-            message: err instanceof Error ? err.message : 'Не вдалося додати відео у чергу.',
+            message: err instanceof Error ? err.message : t.errors.enqueueFailed,
             detail: null,
             action: null,
           });
@@ -174,7 +183,14 @@ export function App() {
 
       await inspectUrl(safeUrl);
     },
-    [engineStatus?.ready, inspectUrl, settings.autoDownload, settings.defaultQuality]
+    [
+      engineStatus?.ready,
+      inspectUrl,
+      settings.autoDownload,
+      settings.defaultQuality,
+      t.errors.enqueueFailed,
+      t.errors.invalidUrl,
+    ]
   );
 
   // Listen to safe focus clipboard detection (known platforms only, always preview-only)
@@ -210,7 +226,7 @@ export function App() {
     const safe = extractSafeUrl(text);
     if (!safe) {
       setInspectError({
-        message: 'У буфері обміну немає посилання на відео.',
+        message: t.errors.clipboardEmpty,
         detail: null,
         action: null,
       });
@@ -242,7 +258,7 @@ export function App() {
       inputRef.current?.focus();
     } catch (err) {
       setInspectError({
-        message: err instanceof Error ? err.message : 'Не вдалося запустити завантаження.',
+        message: err instanceof Error ? err.message : t.errors.startFailed,
         detail: null,
         action: null,
       });
@@ -253,7 +269,7 @@ export function App() {
     const ok = await window.spool.shell.openFile(filePath);
     if (!ok) {
       setInspectError({
-        message: 'Файл не знайдено на диску — можливо, його перемістили або видалили.',
+        message: t.errors.fileMissing,
         detail: filePath,
         action: null,
       });
@@ -264,7 +280,7 @@ export function App() {
     const ok = await window.spool.shell.showInFolder(filePath);
     if (!ok) {
       setInspectError({
-        message: 'Файл не знайдено на диску — можливо, його перемістили або видалили.',
+        message: t.errors.fileMissing,
         detail: filePath,
         action: null,
       });
@@ -318,7 +334,7 @@ export function App() {
     } catch (err) {
       return {
         ok: false,
-        message: err instanceof Error ? err.message : 'Не вдалося оновити yt-dlp.',
+        message: err instanceof Error ? err.message : t.errors.updateYtDlpFailed,
       };
     }
   };
@@ -359,6 +375,7 @@ export function App() {
       </div>
 
       <TitleBar
+        lang={lang}
         autoDownload={settings.autoDownload}
         onToggleAutoDownload={() =>
           void handleUpdateSettings({ autoDownload: !settings.autoDownload })
@@ -373,6 +390,7 @@ export function App() {
       <main className="workspace">
         {engineStatus && (
           <EngineSetupBanner
+            lang={lang}
             status={engineStatus}
             progress={engineProgress}
             onRetry={() => void handleRetryEngineInstall()}
@@ -380,6 +398,7 @@ export function App() {
         )}
 
         <CaptureDock
+          lang={lang}
           inputRef={inputRef}
           value={urlInput}
           onChange={setUrlInput}
@@ -393,6 +412,7 @@ export function App() {
         />
 
         <PreviewCard
+          lang={lang}
           inspecting={inspecting}
           metadata={previewMeta}
           error={inspectError}
@@ -407,6 +427,7 @@ export function App() {
         />
 
         <QueueList
+          lang={lang}
           items={queueItems}
           onCancel={(id) => void window.spool.media.cancel(id)}
           onRetry={(id) => void window.spool.media.retry(id)}
@@ -423,7 +444,7 @@ export function App() {
           type="button"
           className="footer-dir-btn"
           onClick={() => void window.spool.shell.openDownloadDir()}
-          title={`Відкрити папку: ${settings.downloadDir}`}
+          title={t.footer.openFolderTip(settings.downloadDir)}
         >
           <FolderOpen size={13} />
           <span className="footer-dir-path">{settings.downloadDir || 'Downloads'}</span>
@@ -431,14 +452,15 @@ export function App() {
 
         <span className="tabular">
           {activeCount > 0
-            ? `Активних: ${activeCount}`
+            ? t.footer.active(activeCount)
             : completedCount > 0
-              ? `Збережено: ${completedCount}`
-              : 'Готово до роботи'}
+              ? t.footer.saved(completedCount)
+              : t.footer.ready}
         </span>
       </footer>
 
       <SettingsDrawer
+        lang={lang}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         settings={settings}

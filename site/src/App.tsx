@@ -94,7 +94,11 @@ function formatDuration(sec: number | null): string | null {
 }
 
 export function App() {
-  const [lang, setLang] = useState<Lang>('uk');
+  const [lang, setLang] = useState<Lang>(() =>
+    typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('uk')
+      ? 'uk'
+      : 'en'
+  );
   const t = COPY[lang];
 
   const [release, setRelease] = useState<LatestReleaseInfo>(FALLBACK_RELEASE);

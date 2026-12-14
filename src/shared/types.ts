@@ -12,6 +12,8 @@ export type ResolutionQualityId = `${number}p`;
 export type DownloadQuality = QualityPresetId | ResolutionQualityId;
 
 export type CookieSourceMode = 'none' | 'firefox' | 'file';
+export type AppLanguageSetting = 'auto' | 'en' | 'uk';
+export type ResolvedLanguage = 'en' | 'uk';
 
 export type DownloadStatus =
   | 'queued'
@@ -84,6 +86,7 @@ export interface AppSettings {
   maxConcurrentDownloads: number; // 1..4
   cookieSourceMode: CookieSourceMode;
   customCookieFilePath: string;
+  language: AppLanguageSetting;
 }
 
 export interface InstagramAuthStatus {
