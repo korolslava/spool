@@ -1,7 +1,7 @@
 import type { PlatformId } from '@shared/types';
 import { Globe } from 'lucide-react';
 
-export function SpoolLogo({ size = 22 }: { size?: number }) {
+export function SpoolLogo({ size = 24 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -11,30 +11,42 @@ export function SpoolLogo({ size = 22 }: { size?: number }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="spNavBg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#1B212C" />
-          <stop offset="100%" stopColor="#101319" />
+        <linearGradient id="spNavBg" x1="15%" y1="0%" x2="85%" y2="100%">
+          <stop offset="0%" stopColor="#40b0ff" />
+          <stop offset="48%" stopColor="#0a84ff" />
+          <stop offset="100%" stopColor="#0049c7" />
         </linearGradient>
-        <linearGradient id="spNavAcc" x1="256" y1="168" x2="256" y2="372" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#69A2FF" />
-          <stop offset="100%" stopColor="#3B7EF6" />
+        <radialGradient id="spNavSheen" cx="50%" cy="6%" r="65%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.46" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="spNavRim" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.72" />
+          <stop offset="50%" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#002b80" stopOpacity="0.28" />
+        </linearGradient>
+        <linearGradient id="spNavGlyph" x1="256" y1="120" x2="256" y2="330" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#d6ebff" />
         </linearGradient>
       </defs>
-      <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#spNavBg)" />
-      <rect x="24" y="24" width="464" height="464" rx="108" stroke="#2F394A" strokeWidth="10" />
+      <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#spNavBg)" />
+      <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#spNavSheen)" />
+      <rect x="24" y="24" width="464" height="464" rx="112" stroke="url(#spNavRim)" strokeWidth="10" />
+      <path d="M 256 128 L 256 294" stroke="url(#spNavGlyph)" strokeWidth="48" strokeLinecap="round" />
       <path
-        d="M 176 364 A 134 134 0 1 1 336 364"
-        stroke="#F2F5F9"
-        strokeWidth="38"
-        strokeLinecap="round"
-      />
-      <path d="M 256 176 V 348" stroke="url(#spNavAcc)" strokeWidth="38" strokeLinecap="round" />
-      <path
-        d="M 206 302 L 256 354 L 306 302"
-        stroke="url(#spNavAcc)"
-        strokeWidth="38"
+        d="M 182 234 L 256 308 L 330 234"
+        stroke="url(#spNavGlyph)"
+        strokeWidth="48"
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+      <path
+        d="M 146 344 C 174 376 213 388 256 388 C 299 388 338 376 366 344"
+        stroke="#ffffff"
+        strokeOpacity="0.8"
+        strokeWidth="34"
+        strokeLinecap="round"
       />
     </svg>
   );
