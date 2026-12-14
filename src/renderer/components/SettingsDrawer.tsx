@@ -237,6 +237,7 @@ export function SettingsDrawer({
             hint="Одразу додає відео в чергу при вставці (Ctrl+V або «Вставити»)"
             onToggle={() => void onUpdateSettings({ autoDownload: !settings.autoDownload })}
           />
+          <div className="setting-divider" />
           <SettingSwitch
             checked={settings.clipboardWatchOnFocus}
             label="Підхоплювати посилання з буфера при фокусі"
@@ -247,8 +248,8 @@ export function SettingsDrawer({
               })
             }
           />
-
-          <div className="setting-copy" style={{ marginTop: 4 }}>
+          <div className="setting-divider" />
+          <div className="setting-copy" style={{ gap: 6 }}>
             <span className="setting-label">Одночасних завантажень</span>
             <div className="segmented-row-4" role="group" aria-label="Одночасних завантажень">
               {[1, 2, 3, 4].map((count) => (

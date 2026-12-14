@@ -330,6 +330,12 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <div className="ambient-canvas" aria-hidden="true">
+        <span className="ambient-orb orb-1" />
+        <span className="ambient-orb orb-2" />
+        <span className="ambient-orb orb-3" />
+      </div>
+
       <TitleBar
         autoDownload={settings.autoDownload}
         onToggleAutoDownload={() =>

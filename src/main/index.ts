@@ -200,7 +200,7 @@ if (gotSingleInstanceLock) {
     show: false,
     title: 'Spool',
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
-    backgroundColor: '#111419',
+    backgroundColor: '#090d16',
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'index.js'),
       contextIsolation: true,

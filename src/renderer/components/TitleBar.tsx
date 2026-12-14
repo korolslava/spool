@@ -1,4 +1,4 @@
-import { Minus, Square, Copy, X, Settings } from 'lucide-react';
+import { Minus, Square, Copy, X, SlidersHorizontal } from 'lucide-react';
 import type { EngineStatus } from '@shared/types';
 import { SpoolLogo } from './PlatformIcon';
 
@@ -25,25 +25,23 @@ export function TitleBar({
         ? 'err'
         : 'warn';
 
-  const engineLabel = !engineStatus
-    ? 'Рушій…'
+  const settingsTooltip = !engineStatus
+    ? 'Налаштування · Перевірка рушія…'
     : engineStatus.installing
-      ? 'Встановлення…'
+      ? 'Налаштування · Встановлення рушія…'
       : engineStatus.updating
-        ? 'Оновлення…'
+        ? 'Налаштування · Оновлення yt-dlp…'
         : engineStatus.ready
-          ? 'Рушій готовий'
-          : 'Потрібен рушій';
+          ? `Налаштування · Рушій готовий (yt-dlp ${engineStatus.ytDlpVersion ?? ''})`.trim()
+          : 'Налаштування · Потрібно підготувати рушій';
 
   return (
     <header className="titlebar">
       <div className="titlebar-left">
         <div className="brand-lockup">
-          <SpoolLogo size={22} />
+          <SpoolLogo size={24} />
           <span>Spool</span>
         </div>
-
-        <span className="titlebar-divider" aria-hidden="true" />
 
         <button
           type="button"
@@ -53,7 +51,7 @@ export function TitleBar({
           onClick={onToggleAutoDownload}
           title="Одразу завантажувати після вставки посилання без прев'ю"
         >
-          <span className="switch-track" data-on={autoDownload ? 'true' : 'false'}>
+          <span className="switch-track compact" data-on={autoDownload ? 'true' : 'false'}>
             <span className="switch-thumb" />
           </span>
           <span>Автоскачування</span>
@@ -63,26 +61,14 @@ export function TitleBar({
       <div className="titlebar-right titlebar-no-drag">
         <button
           type="button"
-          className="engine-chip"
-          onClick={onOpenSettings}
-          title={
-            engineStatus?.ytDlpVersion
-              ? `yt-dlp ${engineStatus.ytDlpVersion} · Натисніть для керування рушієм`
-              : 'Керування рушієм завантаження'
-          }
-        >
-          <span className={`status-dot ${dotClass}`} aria-hidden="true" />
-          <span>{engineLabel}</span>
-        </button>
-
-        <button
-          type="button"
-          className="icon-btn"
+          className="settings-glass-btn"
           onClick={onOpenSettings}
           aria-label="Налаштування"
-          title="Налаштування"
+          title={settingsTooltip}
         >
-          <Settings size={16} />
+          <SlidersHorizontal size={14} aria-hidden="true" />
+          <span>Налаштування</span>
+          <span className={`status-dot ${dotClass}`} aria-hidden="true" />
         </button>
 
         <div className="window-controls">
@@ -92,7 +78,7 @@ export function TitleBar({
             onClick={() => void window.spool.window.minimize()}
             aria-label="Згорнути"
           >
-            <Minus size={14} />
+            <Minus size={13} />
           </button>
           <button
             type="button"
@@ -100,7 +86,7 @@ export function TitleBar({
             onClick={() => void window.spool.window.toggleMaximize()}
             aria-label={maximized ? 'Відновити вікно' : 'Розгорнути'}
           >
-            {maximized ? <Copy size={12} /> : <Square size={12} />}
+            {maximized ? <Copy size={11} /> : <Square size={11} />}
           </button>
           <button
             type="button"
@@ -108,7 +94,7 @@ export function TitleBar({
             onClick={() => void window.spool.window.close()}
             aria-label="Закрити"
           >
-            <X size={15} />
+            <X size={14} />
           </button>
         </div>
       </div>

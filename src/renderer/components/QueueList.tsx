@@ -53,8 +53,8 @@ export function QueueList({
       <section className="empty-state" aria-label="Порожній список завантажень">
         <p className="empty-heading">Вставте посилання або натисніть Ctrl+V будь-де у вікні</p>
         <p className="empty-sub">
-          Spool автоматично визначить платформу, прибере водяний знак TikTok і збереже відео в
-          найкращій якості до 2K у папку Downloads.
+          Spool автоматично визначить платформу, прибере водяний знак TikTok і підтягне
+          найкращу доступну якість відео.
         </p>
         <div className="platform-row">
           {SUPPORTED_PLATFORMS.map((p) => (
