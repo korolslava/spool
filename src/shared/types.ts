@@ -128,3 +128,29 @@ export interface StartDownloadInput {
   quality?: DownloadQuality;
   metadata?: Partial<MediaMetadata>;
 }
+
+export type AppUpdatePhase =
+  | 'idle'
+  | 'checking'
+  | 'downloading'
+  | 'ready'
+  | 'up-to-date'
+  | 'error';
+
+export interface AppUpdateState {
+  phase: AppUpdatePhase;
+  currentVersion: string;
+  latestVersion: string | null;
+  releaseUrl: string | null;
+  releaseNotes: string | null;
+  downloadPercent: number | null;
+  downloadedFilePath: string | null;
+  installMode: 'portable' | 'installer';
+  error: string | null;
+  checkedAt: number | null;
+}
+
+export interface AppUpdateInstallResult {
+  ok: boolean;
+  message?: string;
+}

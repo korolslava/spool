@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FolderOpen } from 'lucide-react';
 import type {
   AppSettings,
+  AppUpdateState,
   DownloadItem,
   DownloadQuality,
   EngineProgressEvent,
@@ -36,6 +37,7 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings>(FALLBACK_SETTINGS);
   const [engineStatus, setEngineStatus] = useState<EngineStatus | null>(null);
   const [engineProgress, setEngineProgress] = useState<EngineProgressEvent | null>(null);
+  const [updateState, setUpdateState] = useState<AppUpdateState | null>(null);
   const [igAuth, setIgAuth] = useState<InstagramAuthStatus>({
     connected: false,
     updatedAt: null,
@@ -56,12 +58,13 @@ export function App() {
     let active = true;
 
     async function hydrate() {
-      const [loadedSettings, status, authStatus, items, isMax] = await Promise.all([
+      const [loadedSettings, status, authStatus, items, isMax, appUpdate] = await Promise.all([
         window.spool.settings.get(),
         window.spool.engine.getStatus(),
         window.spool.auth.getInstagramStatus(),
         window.spool.media.list(),
         window.spool.window.isMaximized(),
+        window.spool.update.getState(),
       ]);
       if (!active) return;
       setSettings(loadedSettings);
@@ -70,6 +73,7 @@ export function App() {
       setIgAuth(authStatus);
       setQueueItems(items);
       setMaximized(isMax);
+      setUpdateState(appUpdate);
     }
 
     void hydrate();
@@ -78,6 +82,7 @@ export function App() {
     const unsubEngine = window.spool.engine.onStatusChange((status) => setEngineStatus(status));
     const unsubProgress = window.spool.engine.onProgress((ev) => setEngineProgress(ev));
     const unsubWin = window.spool.window.onStateChange(({ maximized: max }) => setMaximized(max));
+    const unsubUpdate = window.spool.update.onStateChange((state) => setUpdateState(state));
 
     return () => {
       active = false;
@@ -85,6 +90,7 @@ export function App() {
       unsubEngine();
       unsubProgress();
       unsubWin();
+      unsubUpdate();
     };
   }, []);
 
@@ -323,6 +329,22 @@ export function App() {
     setEngineStatus(status);
   };
 
+  const handleCheckAppUpdate = async () => {
+    const next = await window.spool.update.checkNow();
+    setUpdateState(next);
+  };
+
+  const handleInstallAppUpdate = async () => {
+    const res = await window.spool.update.restartToUpdate();
+    if (!res.ok && res.message) {
+      setInspectError({
+        message: res.message,
+        detail: null,
+        action: null,
+      });
+    }
+  };
+
   const activeCount = queueItems.filter(
     (i) => i.status === 'queued' || i.status === 'downloading' || i.status === 'processing'
   ).length;
@@ -342,6 +364,8 @@ export function App() {
           void handleUpdateSettings({ autoDownload: !settings.autoDownload })
         }
         engineStatus={engineStatus}
+        updateState={updateState}
+        onInstallUpdate={() => void handleInstallAppUpdate()}
         maximized={maximized}
         onOpenSettings={() => setSettingsOpen(true)}
       />
@@ -426,6 +450,9 @@ export function App() {
         onDisconnectInstagram={handleDisconnectInstagram}
         engineStatus={engineStatus}
         onUpdateEngine={handleUpdateEngine}
+        updateState={updateState}
+        onCheckAppUpdate={handleCheckAppUpdate}
+        onInstallAppUpdate={handleInstallAppUpdate}
       />
     </div>
   );

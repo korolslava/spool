@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import { IPC_CHANNELS, type SpoolApi } from '../shared/ipc';
 import type {
   AppSettings,
+  AppUpdateState,
   DownloadItem,
   EngineProgressEvent,
   EngineStatus,
@@ -63,6 +64,12 @@ const spoolApi: SpoolApi = {
   clipboard: {
     readText: () => ipcRenderer.invoke(IPC_CHANNELS.CLIPBOARD_READ),
     onFocusUrlDetected: (cb) => subscribe<string>(IPC_CHANNELS.CLIPBOARD_URL_EVENT, cb),
+  },
+  update: {
+    getState: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_STATUS),
+    checkNow: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_CHECK),
+    restartToUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_INSTALL),
+    onStateChange: (cb) => subscribe<AppUpdateState>(IPC_CHANNELS.UPDATE_STATE_EVENT, cb),
   },
 };
 

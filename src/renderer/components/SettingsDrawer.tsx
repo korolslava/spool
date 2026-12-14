@@ -5,11 +5,13 @@ import {
   LogIn,
   LogOut,
   RefreshCw,
+  RotateCw,
   Upload,
   X,
 } from 'lucide-react';
 import type {
   AppSettings,
+  AppUpdateState,
   CookieSourceMode,
   EngineStatus,
   InstagramAuthStatus,
@@ -28,6 +30,9 @@ interface SettingsDrawerProps {
   onDisconnectInstagram: () => Promise<void>;
   engineStatus: EngineStatus | null;
   onUpdateEngine: () => Promise<{ ok: boolean; message: string }>;
+  updateState: AppUpdateState | null;
+  onCheckAppUpdate: () => Promise<void>;
+  onInstallAppUpdate: () => Promise<void>;
 }
 
 function SettingSwitch({
@@ -75,6 +80,9 @@ export function SettingsDrawer({
   onDisconnectInstagram,
   engineStatus,
   onUpdateEngine,
+  updateState,
+  onCheckAppUpdate,
+  onInstallAppUpdate,
 }: SettingsDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [updatingEngine, setUpdatingEngine] = useState(false);
@@ -383,6 +391,65 @@ export function SettingsDrawer({
             <div className={`inline-note ${engineFeedback.ok ? 'ok' : 'err'}`}>
               {engineFeedback.message}
             </div>
+          )}
+        </section>
+
+        {/* App Auto-Update */}
+        <section className="setting-group">
+          <div className="setting-row">
+            <h3 className="setting-group-title">Оновлення Spool</h3>
+            <span className="queue-tag tabular">
+              v{updateState?.currentVersion ?? '1.2.0'}
+            </span>
+          </div>
+          <span className="setting-hint">
+            Spool автоматично перевіряє нові релізи на GitHub і пропонує перезапуск угорі вікна.
+          </span>
+
+          {updateState?.phase === 'ready' ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void onInstallAppUpdate()}
+            >
+              <RotateCw size={14} />
+              <span>Оновити й перезапустити (v{updateState.latestVersion})</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={
+                updateState?.phase === 'checking' || updateState?.phase === 'downloading'
+              }
+              onClick={() => void onCheckAppUpdate()}
+            >
+              <RefreshCw
+                size={14}
+                className={
+                  updateState?.phase === 'checking' || updateState?.phase === 'downloading'
+                    ? 'spin'
+                    : undefined
+                }
+              />
+              <span>
+                {updateState?.phase === 'checking'
+                  ? 'Перевірка оновлень…'
+                  : updateState?.phase === 'downloading'
+                    ? `Завантаження v${updateState.latestVersion ?? ''} (${updateState.downloadPercent ?? 0}%)…`
+                    : 'Перевірити оновлення програми'}
+              </span>
+            </button>
+          )}
+
+          {updateState?.phase === 'up-to-date' && (
+            <div className="inline-note ok">
+              Встановлено найсвіжішу версію Spool (v{updateState.currentVersion}).
+            </div>
+          )}
+
+          {updateState?.phase === 'error' && updateState.error && (
+            <div className="inline-note err">{updateState.error}</div>
           )}
         </section>
       </div>

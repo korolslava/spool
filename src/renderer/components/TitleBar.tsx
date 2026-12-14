@@ -1,11 +1,21 @@
-import { Minus, Square, Copy, X, SlidersHorizontal } from 'lucide-react';
-import type { EngineStatus } from '@shared/types';
+import {
+  Minus,
+  Square,
+  Copy,
+  X,
+  SlidersHorizontal,
+  RotateCw,
+  Loader2,
+} from 'lucide-react';
+import type { AppUpdateState, EngineStatus } from '@shared/types';
 import { SpoolLogo } from './PlatformIcon';
 
 interface TitleBarProps {
   autoDownload: boolean;
   onToggleAutoDownload: () => void;
   engineStatus: EngineStatus | null;
+  updateState: AppUpdateState | null;
+  onInstallUpdate: () => void;
   maximized: boolean;
   onOpenSettings: () => void;
 }
@@ -14,6 +24,8 @@ export function TitleBar({
   autoDownload,
   onToggleAutoDownload,
   engineStatus,
+  updateState,
+  onInstallUpdate,
   maximized,
   onOpenSettings,
 }: TitleBarProps) {
@@ -59,6 +71,37 @@ export function TitleBar({
       </div>
 
       <div className="titlebar-right titlebar-no-drag">
+        {updateState?.phase === 'downloading' && (
+          <div
+            className="update-progress-pill tabular"
+            role="status"
+            aria-live="polite"
+            title={`Завантаження Spool v${updateState.latestVersion ?? ''}`}
+          >
+            <Loader2 size={13} className="spin" aria-hidden="true" />
+            <span>
+              Оновлення
+              {typeof updateState.downloadPercent === 'number'
+                ? ` ${updateState.downloadPercent}%`
+                : '…'}
+            </span>
+          </div>
+        )}
+
+        {updateState?.phase === 'ready' && (
+          <button
+            type="button"
+            className="update-ready-pill tabular"
+            onClick={onInstallUpdate}
+            title={`Перезапустити Spool, щоб встановити версію v${updateState.latestVersion ?? ''}`}
+          >
+            <RotateCw size={13} aria-hidden="true" />
+            <span>
+              Оновити{updateState.latestVersion ? ` v${updateState.latestVersion}` : ''}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
           className="settings-glass-btn"

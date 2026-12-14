@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron';
 import { IPC_CHANNELS, type InspectResult } from '../shared/ipc';
 import type {
   AppSettings,
@@ -14,6 +14,7 @@ import type { InstagramAuthManager } from './auth';
 import type { EngineBinaryManager } from './engine/binaries';
 import type { MediaProvider, ProviderAuthContext } from './engine/provider';
 import type { DownloadQueue } from './engine/queue';
+import type { AppUpdater } from './updater';
 
 export interface IpcDependencies {
   getWindow: () => BrowserWindow | null;
@@ -22,6 +23,8 @@ export interface IpcDependencies {
   binaries: EngineBinaryManager;
   provider: MediaProvider;
   queue: DownloadQueue;
+  updater: AppUpdater;
+  forceQuitForUpdate: () => void;
   getAuthContext: () => ProviderAuthContext;
   broadcastEngineStatus: (status: EngineStatus) => void;
   broadcastEngineProgress: (event: EngineProgressEvent) => void;
@@ -230,5 +233,29 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
 
   ipcMain.handle(IPC_CHANNELS.CLIPBOARD_READ, () => {
     return clipboard.readText();
+  });
+
+  // App auto-update (GitHub Releases + SHA-256)
+  ipcMain.handle(IPC_CHANNELS.UPDATE_STATUS, () => {
+    return deps.updater.getState();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.UPDATE_CHECK, async () => {
+    return deps.updater.checkForUpdates({ silent: false });
+  });
+
+  ipcMain.handle(IPC_CHANNELS.UPDATE_INSTALL, () => {
+    return deps.updater.installAndRestart({
+      isPackaged: app.isPackaged,
+      portableExePath: process.env.PORTABLE_EXECUTABLE_FILE,
+      currentPid: process.pid,
+      hasActiveDownloads: deps.queue.hasActiveDownloads(),
+      openExternalUrl: (url) => {
+        if (url.startsWith('https://github.com/korolslava/spool/')) {
+          void shell.openExternal(url);
+        }
+      },
+      quitApp: deps.forceQuitForUpdate,
+    });
   });
 }

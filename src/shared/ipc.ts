@@ -1,5 +1,7 @@
 import type {
   AppSettings,
+  AppUpdateInstallResult,
+  AppUpdateState,
   DownloadItem,
   EngineProgressEvent,
   EngineStatus,
@@ -46,6 +48,11 @@ export const IPC_CHANNELS = {
 
   CLIPBOARD_READ: 'spool:clipboard:read',
   CLIPBOARD_URL_EVENT: 'spool:event:clipboard-url',
+
+  UPDATE_STATUS: 'spool:update:status',
+  UPDATE_CHECK: 'spool:update:check',
+  UPDATE_INSTALL: 'spool:update:install',
+  UPDATE_STATE_EVENT: 'spool:event:update-state',
 } as const;
 
 export interface InspectResponse {
@@ -106,5 +113,11 @@ export interface SpoolApi {
   clipboard: {
     readText: () => Promise<string>;
     onFocusUrlDetected: (cb: (url: string) => void) => () => void;
+  };
+  update: {
+    getState: () => Promise<AppUpdateState>;
+    checkNow: () => Promise<AppUpdateState>;
+    restartToUpdate: () => Promise<AppUpdateInstallResult>;
+    onStateChange: (cb: (state: AppUpdateState) => void) => () => void;
   };
 }

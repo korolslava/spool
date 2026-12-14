@@ -12,7 +12,7 @@ import {
 } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import { extractSafeUrl, isKnownPlatformUrl } from '../shared/platform';
-import type { EngineProgressEvent, EngineStatus } from '../shared/types';
+import type { AppUpdateState, EngineProgressEvent, EngineStatus } from '../shared/types';
 import { InstagramAuthManager } from './auth';
 import { EngineBinaryManager } from './engine/binaries';
 import type { ProviderAuthContext } from './engine/provider';
@@ -20,6 +20,7 @@ import { DownloadQueue } from './engine/queue';
 import { YtDlpProvider } from './engine/ytdlp-provider';
 import { registerIpcHandlers } from './ipc';
 import { AppStore } from './store';
+import { AppUpdater, detectInstallMode } from './updater';
 
 app.setName('Spool');
 
@@ -166,6 +167,19 @@ if (gotSingleInstanceLock) {
     }
   };
 
+  const broadcastUpdateState = (state: AppUpdateState) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.UPDATE_STATE_EVENT, state);
+    }
+  };
+
+  const updater = new AppUpdater({
+    userDataDir,
+    currentVersion: app.getVersion(),
+    installMode: detectInstallMode(process.env),
+    onStateChange: broadcastUpdateState,
+  });
+
   const forceQuit = () => {
     isQuitting = true;
     queue.cancelAll({ sync: true });
@@ -181,6 +195,8 @@ if (gotSingleInstanceLock) {
     binaries,
     provider,
     queue,
+    updater,
+    forceQuitForUpdate: forceQuit,
     getAuthContext,
     broadcastEngineStatus,
     broadcastEngineProgress,
@@ -297,8 +313,13 @@ if (gotSingleInstanceLock) {
     restoreMainWindow();
   });
 
+  let initialUpdateTimer: NodeJS.Timeout | null = null;
+  let periodicUpdateTimer: NodeJS.Timeout | null = null;
+
   app.on('before-quit', () => {
     isQuitting = true;
+    if (initialUpdateTimer) clearTimeout(initialUpdateTimer);
+    if (periodicUpdateTimer) clearInterval(periodicUpdateTimer);
     queue.cancelAll({ sync: true });
     store.saveHistory(queue.getItems());
     destroyTray();
@@ -317,16 +338,25 @@ if (gotSingleInstanceLock) {
     void mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   }
 
-  // Kick off automatic binary bootstrap on first launch once UI is ready
+  // Kick off automatic binary bootstrap & background app update checks once UI is ready
   mainWindow.webContents.once('did-finish-load', async () => {
     const status = await binaries.getStatus();
     broadcastEngineStatus(status);
+    broadcastUpdateState(updater.getState());
     if (!status.ready) {
       await binaries.ensureInstalled(
         (ev) => broadcastEngineProgress(ev),
         (nextStatus) => broadcastEngineStatus(nextStatus)
       );
     }
+
+    // Check GitHub Releases silently 4 seconds after startup and every 4 hours thereafter
+    initialUpdateTimer = setTimeout(() => {
+      void updater.checkForUpdates({ silent: true });
+    }, 4000);
+    periodicUpdateTimer = setInterval(() => {
+      void updater.checkForUpdates({ silent: true });
+    }, 4 * 60 * 60 * 1000);
   });
   });
 }
