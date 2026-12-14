@@ -7,8 +7,10 @@
   "main": "dist/main/index.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "dev:site": "vite --config vite.site.config.ts",
     "build:electron": "node scripts/build-electron.mjs",
     "build:renderer": "vite build",
+    "build:site": "vite build --config vite.site.config.ts",
     "build": "npm run build:electron && npm run build:renderer",
     "start": "npm run build && electron .",
     "typecheck": "tsc --noEmit",

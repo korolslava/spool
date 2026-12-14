@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg-spool" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#40b0ff"/>
+      <stop offset="48%" stop-color="#0a84ff"/>
+      <stop offset="100%" stop-color="#0049c7"/>
+    </linearGradient>
+    <radialGradient id="top-sheen" cx="50%" cy="6%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim-spool" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#002b80" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="glyph-spool" x1="256" y1="120" x2="256" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d6ebff"/>
+    </linearGradient>
+    <filter id="glyph-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#00297a" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#bg-spool)"/>
+  <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#top-sheen)"/>
+  <rect x="22" y="22" width="468" height="468" rx="114" fill="none" stroke="url(#rim-spool)" stroke-width="5"/>
+  <g filter="url(#glyph-shadow)">
+    <path d="M 256 128 L 256 294" stroke="url(#glyph-spool)" stroke-width="46" stroke-linecap="round"/>
+    <path d="M 182 234 L 256 308 L 330 234" fill="none" stroke="url(#glyph-spool)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 146 344 C 174 376 213 388 256 388 C 299 388 338 376 366 344" fill="none" stroke="#ffffff" stroke-opacity="0.78" stroke-width="32" stroke-linecap="round"/>
+  </g>
+</svg>
